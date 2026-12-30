@@ -1,0 +1,16 @@
+{
+  "name": "jnu-zhuhai-campus",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.js",
+    "check": "node tests/world.js",
+    "test": "npm run check && node tests/walk.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.55.0",
+    "three": "0.180.0"
+  }
+}
