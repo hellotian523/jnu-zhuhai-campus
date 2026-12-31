@@ -4,3 +4,5 @@ node_modules/
 *.tmp
 *.log
 candidate*.html
+__pycache__/
+*.blend1
