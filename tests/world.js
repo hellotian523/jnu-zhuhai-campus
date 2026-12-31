@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import {buildWorld} from '../src/world.js'
 import {visibleFrom} from '../src/navigation.js'
-import {byId,places,water,bridge,features} from '../src/campus.js'
+import {byId,places,water,bridge,features,roads} from '../src/campus.js'
 import {sources} from '../src/sources.js'
-import {dist,interp,xy,pointIn} from '../src/geo.js'
+import {dist,interp,xy,pointIn,along} from '../src/geo.js'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import './blocks.js'
@@ -23,6 +23,14 @@ assert.equal(align.samples.length,21)
 assert(align.samples.slice(4,13).every(p=>p.offset_m<6))
 assert.equal(features.filter(f=>f.tags.building==='dormitory').length,9)
 assert(plan.plants.length>400&&plan.lights.length>60)
+for(const road of roads.filter(r=>r.kind==='path')){
+  along(road.points,.2,([x,z])=>{
+    for(const p of places)if(p.group!=='site'&&pointIn(p.poly,x,z)&&!p.holes.some(h=>pointIn(h,x,z))){
+      assert.fail('补充路轴穿过 '+p.id+' '+[x,z])
+    }
+    assert(!water.some(w=>pointIn(w,x,z)),'补充路轴穿过水面')
+  })
+}
 const ids=new Set()
 scene.traverse(o=>{
   if(o.userData.placeId)ids.add(o.userData.placeId)

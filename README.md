@@ -21,6 +21,8 @@
 
 ## 还原范围
 
+[北向正射对照](evidence/orthographic.md)记录校方总图与实机俯视图之间的路轴、湖岸和建筑位置差异。
+
 43 个可搜索地点。30 条楼宇、分区和长廊记录，另有西门与 12 个室外地点，其中包括北门、钟楼、日月湖和操场。教学实验楼分翼、科技园塔座分开记录，不能直接当作独立楼栋数。图书馆开放部分一层，教学楼可步入门廊，食堂中间楼梯可走上二层平台。门窗节奏、部分高度、植被位置与道路宽度按证据估算，未知房间未布置。
 
 [校区北向底图](evidence/map.png) · [地点和来源登记](evidence/README.md) · [轮廓与字段](evidence/catalog.json) · [实景索引](evidence/photos.md) · [未知项和冲突](evidence/unknowns.md) · [实走报告](preview/v5/README.md) · [交接记录](HANDOFF.md)

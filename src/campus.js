@@ -71,10 +71,10 @@ export const roads=features.filter(f=>roadWidths[f.tags.highway]&&f.points.lengt
 function path(points,width=3.6) {roads.push({points,width,kind:'path',name:''})}
 const entrance=(id,from,width)=>path([xy(...from),byId[id].entry],width)
 path([[-287,296],[-127,296],[-127,444],[-287,444],[-287,296]].map(q=>xy(...q)),5.3)
-path([[-44,248],[-98,281],[-127,296]].map(q=>xy(...q)),5)
+// The mapped bend of Zhiyuan Road already joins the drive behind the administration building.
 path([[-286,296],[-286,240],[-267,201],[-267,162]].map(q=>xy(...q)),4)
-path([[-127,444],[-134,455],[-137,505]].map(q=>xy(...q)),3.7)
-path([[-44,-176],[-90,-176]].map(q=>xy(...q)),9.5)
+path([xy(-127,444),xy(-127,452)],3.7)
+entrance('gym',[-44,-176],9.5)
 path([[-40,-125],[-1,-125],[46,-125],[46,-162]].map(q=>xy(...q)),6)
 path([[46,-174],[77,-174],[108,-174]].map(q=>xy(...q)),5)
 path([[-46,-125],[-94,-125],[-154,-121],[-205,-121]].map(q=>xy(...q)),4.1)
