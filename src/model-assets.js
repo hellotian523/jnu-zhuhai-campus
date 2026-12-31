@@ -19,7 +19,7 @@ export async function readModel(bytes,name){
     if(!o.isMesh)return
     o.castShadow=o.receiveShadow=true
     const m=o.material
-    if(m.name==='Clear')o.castShadow=false
+    if(m.transparent)o.castShadow=false
     if(paints.has(m))return
     paints.add(m)
     // Sky and façade reflections share the travelling campus probe.
@@ -28,9 +28,7 @@ export async function readModel(bytes,name){
       m.emissive.set(0x573608)
     }
     if(m.name==='Lamp')m.emissive.set(0xffe9ad)
-    if(m.name==='Clear'){
-      m.transparent=true;m.opacity=.22;m.depthWrite=false
-    }
+    if(m.transparent)m.depthWrite=false
     finishMaterial(m)
   })
   return scene

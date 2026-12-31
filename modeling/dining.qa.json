@@ -11,9 +11,9 @@
     "Near_Truss",
     "DiningTitle"
   ],
-  "triangles": 13880,
-  "bytes": 856828,
-  "sha256": "ea2a3c78b44db8234543ecd0c9e228fc3ebb2c39269951ec2ef9f0fd99f55548",
+  "triangles": 14096,
+  "bytes": 873924,
+  "sha256": "b495389baa0a86c05374988ec757517046fddf08798a07487d5921e7befd4776",
   "qa": {
     "pass": true,
     "errors": [],

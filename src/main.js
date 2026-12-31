@@ -20,8 +20,10 @@ const canvas=document.getElementById('view')
 const loading=document.getElementById('loading')
 const stage=document.getElementById('stage')
 const verify=location.hash==='#verify'
+const stages=[]
 const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
 async function progress(value,message){
+  if(verify)stages.push({message,ms:Math.round(performance.now())})
   document.getElementById('progress').value=value
   stage.textContent=message
   await nextPaint()
@@ -83,13 +85,14 @@ async function run(){
   for(const [name,bytes] of Object.entries({gate,dining}))models[name]=await readModel(gunzipSync(bytes),name)
   await progress(.23,'沿求知路搭建校园建筑…')
   const {world,plan,scene,route}=buildWorld(models)
+  const applyLight=daylight(scene,renderer)
+  const composite=optics(renderer,scene,camera,matchMedia('(pointer:coarse)').matches)
+  const warmup=composite.prepare()
   await progress(.46,'铺设道路与运动场…')
   terrain(scene)
   ground(scene,plan.plants,plan.lights)
   const water=lakeWater(scene)
   await progress(.66,'布置树木、路灯和湖面倒影…')
-  const applyLight=daylight(scene,renderer)
-  const composite=optics(renderer,scene,camera,matchMedia('(pointer:coarse)').matches)
   const trees=vegetation({scene,solid:world.solid,surface:world.surface},plan)
   const reflect=reflectionProbe(renderer,scene,water.mesh,camera,matchMedia('(pointer:coarse)').matches)
   const ribbon=routeRibbon(world,scene)
@@ -266,7 +269,9 @@ async function run(){
     composite(actor.night)
   }
   home()
-  await progress(.87,'编译材质和光影…')
+  await progress(.82,'编译建筑材质…')
+  await warmup
+  await progress(.93,'绘制光影和玻璃倒影…')
   draw(performance.now(),true)
   await progress(1,'从西门出发')
   loading.hidden=true
@@ -277,7 +282,7 @@ async function run(){
     before=now;requestAnimationFrame(tick)
   }
   if(verify)window.survey={
-    action,ready,places,world,plan,route,actor,scene,camera,renderer,xy,
+    action,ready,stages,places,world,plan,route,actor,scene,camera,renderer,xy,
     state:()=>({...actor,p:[...actor.p],walked,target,remaining,stuck,path:path.length,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}),
     cameraAt(p,y,look,h=2){stop();locate(p,true,y);face(look,h);camera.zoom=1;camera.updateProjectionMatrix();draw(performance.now(),true)},
     manual(v=true){manual=v},

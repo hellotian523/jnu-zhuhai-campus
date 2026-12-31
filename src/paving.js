@@ -62,9 +62,13 @@ export function paving(scene){
         vec3 wear=texture2D(grains,uvRoad/23.4).rgb-.5;
         vec3 patina=texture2D(grains,uvRoad/70.).rgb-.5;
         float factor=1.+dot(pebble,vec3(.61,.096,.036))+dot(wear,vec3(.2,.055,.063))+dot(patina,vec3(.033,.068,.065));
+        float across=abs(uvRoad.y-(164.04+uvRoad.x*.0076));
+        float drive=smoothstep(-370.,-348.,uvRoad.x)*(1.-smoothstep(-62.,-46.,uvRoad.x));
         ${name==='asphalt'?`
           float gravel=smoothstep(.25,.47,pebble.x)*smoothstep(-.44,.16,wear.y);
-          factor+=gravel*.5-.028;
+          float edge=smoothstep(5.63,6.7,across);
+          float traffic=smoothstep(.4,1.08,abs(abs(across-3.17)-.853));
+          factor+=gravel*.5-.028+drive*(.058*traffic-.23*edge+.135*wear.b);
           diffuseColor.rgb*=vec3(1.01,1.0,.993)+patina.y*.08;
         `:`
           vec2 cell=uvRoad/vec2(${name==='curbs'?'1.04,1.04':'.86,.43'});
@@ -77,6 +81,9 @@ export function paving(scene){
           factor=1.+(factor-1.)*.56+(lip*.11-joint*.62)*(1.-smoothstep(.015,.12,fw));
           factor+=.132*(texture2D(grains,(floor(cell)+.5)/512.).r-.5);
           factor*=mix(.57,1.,smoothstep(0.,.055,loc.y));
+          vec2 gate=max(vec2(abs(uvRoad.x+325.67)-2.07,abs(across-11.2)-1.76),0.);
+          factor*=1.-.55*exp(-length(gate)*3.62);
+          factor*=1.-.31*drive*exp(-abs(across-8.5)*1.93);
         `}
         diffuseColor.rgb*=max(.22,factor);`)
     }

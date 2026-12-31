@@ -121,6 +121,18 @@ export function vegetation(ctx,plan) {
   const mass=forestCanopy(hillTrees.length,atlas)
   hillTrees.forEach(([matrix,tint],i)=>{mass.setMatrixAt(i,matrix);mass.setColorAt(i,tint)})
   ctx.scene.add(mass)
+  // A02 shows the palms set in planting strips beside the main drive.
+  const trees=model(ctx,'')
+  for(const t of plan.plants)if(t.kind==='palm'){
+    const [x,z]=uv(t.x,t.z)
+    if(x< -319||x> -47||Math.abs(z-163)>10)continue
+    trees.box(x,.035,z,1.21,.026,1.17,'#5d5143')
+    for(const s of [-1,1]){
+      trees.box(x+s*.635,.038,z,.106,.062,1.367,'#aba99e')
+      trees.box(x,.038,z+s*.625,1.18,.062,.117,'#b6b3a6')
+    }
+  }
+  trees.finish()
   const m=model(ctx,'',[0,0],-yaw)
   for(const [x,z,a,dir] of plan.lights){
     const x1=x+Math.sin(a)*1.45*dir,z1=z-Math.cos(a)*1.45*dir

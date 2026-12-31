@@ -1,59 +1,64 @@
 import * as T from 'three'
 import {rng,clamp} from './geo.js'
 import {canvasTexture} from './art.js'
+import {surfaceNoise} from './paving.js'
 
 // A branch texture covers one spray of leaves. Trunks, branches and palm pinnae are separate geometry.
 function foliageAtlas(){
   const rand=rng(3289)
   const spray=canvasTexture(512,512,g=>{
-    function leaf(x,y,a,r,l){
+    function leaf(x,y,a,r,t){
       g.save();g.translate(x,y);g.rotate(a)
-      const w=r*(.21+rand()*.15)
-      g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(w,-r*.34,0,-r)
-      g.quadraticCurveTo(-w*1.34,-r*.5,0,0)
+      const w=r*(.23+rand()*.15),curve=(rand()-.5)*w
+      g.beginPath();g.moveTo(0,0)
+      g.bezierCurveTo(w,-r*.22,w*.78,-r*.64,curve,-r)
+      g.bezierCurveTo(-w*.44,-r*.71,-w*1.34,-r*.34,0,0)
       const grad=g.createLinearGradient(-w,0,w,0)
-      const color=n=>'hsl('+(86+Math.floor(rand()*19))+' 39% '+n+'%)'
-      grad.addColorStop(0,color(l-9));grad.addColorStop(.47,color(l-2))
-      grad.addColorStop(.51,color(l+9));grad.addColorStop(1,color(l+3))
+      const hue=73+rand()*33
+      const color=n=>'hsl('+hue+' 39% '+n+'%)'
+      grad.addColorStop(0,color(t-12));grad.addColorStop(.47,color(t-3))
+      grad.addColorStop(.51,color(t+11));grad.addColorStop(1,color(t+3))
       g.fillStyle=grad;g.fill()
+      g.strokeStyle='#e1e6ad69';g.lineWidth=.8
+      g.beginPath();g.moveTo(0,1);g.lineTo(curve,-r*.87);g.stroke()
       g.restore()
     }
     function twig(x,y,a,len,d){
       const u=x+Math.sin(a)*len,v=y-Math.cos(a)*len
-      g.strokeStyle=d?'#665132':'#697240';g.lineWidth=.8+d*1.1
+      g.strokeStyle=d?'#594632':'#65713e';g.lineWidth=1+d*1.4
       g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()
-      if(d)for(let j=0;j<5;j++){
-        const t=.22+.18*j
-        twig(x+(u-x)*t,y+(v-y)*t,a+(j===4?0:(j%2?1:-1)*(.45+rand()*.88)),len*(.39+rand()*.36),d-1)
+      if(d)for(let j=0;j<6;j++){
+        const t=.22+.156*j
+        twig(x+(u-x)*t,y+(v-y)*t,a+(j===5?0:(j%2?1:-1)*(.41+rand()*.88)),len*(.39+rand()*.37),d-1)
       }
-      else for(let i=0;i<9;i++){
-        const t=.1+i*.111
-        leaf(x+(u-x)*t,y+(v-y)*t,a+(rand()-.5)*2.79,18+rand()*25,clamp(29+(440-y)*.041+rand()*16,24,59))
+      else for(let i=0;i<8;i++){
+        const t=.1+i*.124
+        leaf(x+(u-x)*t,y+(v-y)*t,a+(rand()-.5)*3.06,26+rand()*36,
+          clamp(20+(440-y)*.04+rand()*26,20,60))
       }
     }
-    twig(256,510,-.03,169,3)
-    twig(255,506, .66,139,2)
-    twig(257,507,-.67,144,2)
+    twig(258,510,-.12,214,2)
+    twig(255,506,.59,174,2)
+    twig(257,507,-.74,147,1)
   })
   const atlas=canvasTexture(1024,512,g=>{
     g.drawImage(spray.image,0,0)
     g.save();g.beginPath();g.rect(512,0,512,512);g.clip()
-    for(let i=0;i<95;i++){
-      const a=i*2.4,r=Math.sqrt(rand())*153,s=99+rand()*79
+    for(let i=0;i<68;i++){
+      const a=i*2.4,r=Math.sqrt(rand())*(145+31*Math.cos(a*4)),s=130+rand()*92
       g.save()
-      g.translate(768+Math.cos(a)*r,267+Math.sin(a)*r*.82)
-      g.rotate(a+1.57)
-      g.drawImage(spray.image,-s*.54,-s*.58,s*1.12,s);g.restore()
+      g.translate(762+Math.cos(a)*r,257+Math.sin(a)*r*.82)
+      g.rotate(a+1.57+rand()-.5)
+      g.drawImage(spray.image,-s*.5,-s*.54,s,s);g.restore()
     }
     g.globalCompositeOperation='source-atop'
     const grad=g.createLinearGradient(0,38,0,490)
-    grad.addColorStop(0,'#b4d78322');grad.addColorStop(.55,'#16392021');grad.addColorStop(1,'#021e18d9')
+    grad.addColorStop(0,'#d0de8821');grad.addColorStop(.5,'#12352230');grad.addColorStop(1,'#031b16db')
     g.fillStyle=grad;g.fillRect(512,0,512,512)
     g.restore()
   })
   return atlas
 }
-
 function tree(kind,detail){
   const rand=rng(kind==='palm'?421:715),up=new T.Vector3(0,1,0)
   const pos=[],norm=[],uv=[],tint=[],indices=[],color=new T.Color()
@@ -72,23 +77,24 @@ function tree(kind,detail){
       const t=k*Math.PI*2/segments
       const n=new T.Vector3(Math.cos(t),0,Math.sin(t)).applyQuaternion(rot)
       const m=n.toArray(),l=.84+rand()*.24
-      vertex(a.map((x,j)=>x+m[j]*ra),m,-1,0,c,l)
-      vertex(b.map((x,j)=>x+m[j]*rb),m,-1,0,c,l*1.1)
+      vertex(a.map((x,j)=>x+m[j]*ra),m,-2,0,c,l)
+      vertex(b.map((x,j)=>x+m[j]*rb),m,-2,0,c,l*1.1)
       if(k)quad(i-2,i-1,i+1,i)
       i+=2
     }
   }
   function spray(x,y,z,angle,tilt,w,h,l,cluster=false){
     const u=Math.cos(angle),v=Math.sin(angle),s=Math.sin(tilt),c=Math.cos(tilt)
-    const base=pos.length/3
-    const offset=cluster?.501:.001
-    for(const j of [0,1])for(const k of [-1,1]){
-      const side=k*w*.5
-      const normal=new T.Vector3(u+.48*k*v,.65+s*.38,v-.48*k*u).normalize()
-      vertex([x+side*v+j*h*s*u,y+j*h*c,z-side*u+j*h*s*v],normal.toArray(),
-        offset+(k===1?.494:.004),.01+.98*j,'#dae8dd',l*(.65+j*.41))
+    const base=pos.length/3,offset=cluster?.501:.001
+    const bent=detail===2?1:2
+    const turn=detail===2?0:(rand()-.5)*1.05
+    for(const j of [0,1])for(let k=0;k<=bent;k++){
+      const t=k/bent-.5,side=t*w,cupping=(1-4*t*t)*.19*w
+      const normal=new T.Vector3(u*.52+t*v,.79+s*.25,v*.52-t*u).normalize()
+      vertex([x+side*v+(j*h*s+cupping)*u,y+j*h*c+side*turn,z-side*u+(j*h*s+cupping)*v],
+        normal.toArray(),offset+.248+t*.49,.006+.988*j,'#f5fff4',l*(.41+j*.72))
+      if(j&&k)quad(base+k-1,base+k,base+k+1+bent,base+k+bent)
     }
-    quad(base,base+1,base+3,base+2)
   }
   if(palm){
     const spine=y=>[.031*y-.018*Math.sin(y),y,.12*Math.sin(y*.39)]
@@ -97,7 +103,7 @@ function tree(kind,detail){
     for(let i=0;i<count;i++){
       const t=i/count,f=(i+1)/count
       branch(spine(height*t),spine(height*f),rad(t),rad(f),t<.075?'#bcb9a6':t>.8?'#788355':i%4===0?'#837965':'#948774',near?11:6)
-      if(near)branch(spine(height*f-.026),spine(height*f),rad(f)+.004,rad(f)+.009,'#605b4d',11)
+      if(near)branch(spine(height*f-.016),spine(height*f),rad(f)+.002,rad(f)+.004,'#6d6756',11)
     }
     branch(spine(height),spine(8.73),.229,.144,'#859a41',8)
     const n=detail===2?11:17
@@ -134,9 +140,8 @@ function tree(kind,detail){
       }
     }
   }else{
-    const h=shrub?.84:5.25
     if(!shrub){
-      branch([0,-.06,0],[.073,2.6,.12],.35,.23,'#635e4e',near?12:6)
+      branch([0,-.06,0],[.073,2.6,.12],.35,.23,'#68614e',near?12:6)
       branch([.073,2.6,.12],[-.14,5,.23],.24,.093,'#615947')
       if(near)for(let i=0;i<8;i++)branch([0,.53,0],[Math.cos(i)*.61,-.03,Math.sin(i)*.6],.161,.053,'#635948')
     }
@@ -144,26 +149,28 @@ function tree(kind,detail){
       const s=shrub?.31:1
       for(const a of [0,1.57,2.36])spray(-Math.cos(a)*s,shrub?-.26:1.12,-Math.sin(a)*s,a,.22,s*10.3,s*8.85,.92,true)
       if(!shrub)spray(-3.87,5.4,0,0,1.49,10,8.5,1,true)
-    }else for(let i=0;i<(shrub?7:13);i++){
+    }else for(let i=0;i<(shrub?9:19);i++){
       const a=2.399*i,dx=Math.cos(a),dz=Math.sin(a)
-      const r=shrub?rand()*.94:i<10?1.35+rand()*1.26:rand()*1.25
-      const x=dx*r,y=shrub?.45+rand()*.38:h-.94+rand()*1.98+(i>=10?1.69:0),z=dz*r
-      const s=shrub?.39:1,l=(shrub?1.07:.61+(y-3.5)*.122)*(.83+rand()*.27)
+      const r=shrub?rand()*.9:i<13?1.58+rand()*1.38:rand()*1.81
+      const x=dx*r,y=shrub?.29+rand()*.44:4.37+rand()*1.9+(i>=13?1.41:0),z=dz*r
+      const s=shrub?.38:.75+rand()*.32
+      const light=(shrub?1.13:.69+(y-3.5)*.142)*(.7+rand()*.48)
       if(!shrub){
-        const elbow=[x*.64,2.36+(y-2.36)*.36,z*.46]
-        branch([.06,2.25+rand()*.87,.1],elbow,.148,.098,'#69604e')
-        branch(elbow,[x,y,z],.098,.041,'#615b4a')
+        const elbow=[x*.64,2.41+(y-2.36)*.36,z*.46]
+        branch([.06,2.34+rand()*.82,.1],elbow,.148,.096,'#68604c')
+        branch(elbow,[x,y,z],.1,.044,'#5e5845')
       }
-      for(let j=0;j<(near?4:3);j++){
-        const angle=a+j*1.85
-        spray(x-Math.cos(angle)*.6*s,y-1.64*s,z-Math.sin(angle)*.6*s,angle,.32+j*.25,4.88*s,4.07*s,l,true)
-      }
-      if(near)for(let j=0;j<15;j++){
-        const angle=a+2.4*j,dx=Math.cos(angle),dz=Math.sin(angle)
-        const tilt=.43+rand()*1.98
-        const xx=x+s*dx*.91,yy=y+s*(rand()*1.64-.68),zz=z+s*dz*.91
-        if(!shrub&&j%3===0)branch([x,y,z],[xx,yy,zz],.043,.012,'#665a43',4)
-        spray(xx,yy,zz,angle,tilt,s*(1.39+.95*rand()),s*(1.2+.85*rand()),l*(.86+rand()*.39))
+      // Short shoots carry smaller fans. Random bank and a crease avoid a stack of flat discs.
+      for(let j=0;j<(near?8:5);j++){
+        const angle=a+j*2.4,ux=Math.cos(angle),uz=Math.sin(angle),dy=rand()*1.94-.91
+        const xx=x+s*ux,yy=y+s*dy,zz=z+s*uz
+        if(!shrub&&near)branch([x,y,z],[xx,yy,zz],.037,.011,'#66583f',4)
+        const lum=light*(.86+dy*.24)
+        spray(x-s*ux*.36,y-1.08*s,z-s*uz*.36,angle,.16+rand()*.92,3.17*s,2.94*s,lum*.83,true)
+        if(near||j%2===1)for(let k=0;k<(near?3:1);k++){
+          const dir=angle+.94*(k-1)+rand()-.5
+          spray(xx,yy,zz,dir,.41+rand()*1.86,s*(1.57+.91*rand()),s*(1.41+.64*rand()),lum*(.91+rand()*.37))
+        }
       }
     }
   }
@@ -175,23 +182,39 @@ function tree(kind,detail){
 
 export function groves(scene,plants){
   const atlas=foliageAtlas()
-  const leaves=new T.MeshLambertMaterial({map:atlas,vertexColors:true,side:T.DoubleSide,alphaTest:.34})
+  const leaves=new T.MeshLambertMaterial({map:atlas,vertexColors:true,side:T.DoubleSide,alphaTest:.44})
   const wood=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-  // Keep bark and branches opaque in the same draw call as masked leaves.
   function withBark(material){
     material.onBeforeCompile=s=>{
+      s.uniforms.grit={value:surfaceNoise()}
+      s.vertexShader='varying vec4 sprig;\n'+s.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nsprig=vec4(position,uv.x);')
+      s.fragmentShader='uniform sampler2D grit; varying vec4 sprig;\n'+s.fragmentShader
       s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',
-        'if(vMapUv.x>=0.0) diffuseColor*=texture2D(map,vMapUv);')
+        `#ifdef USE_MAP
+          if(sprig.w>=0.)diffuseColor*=texture2D(map,vMapUv);
+         #endif
+         if(sprig.w< -1.5){
+          vec2 bark=vec2(sprig.x+sprig.z*.64,sprig.y);
+          vec3 grain=texture2D(grit,bark*vec2(1.16,.161)).rgb-.5;
+          vec3 marks=texture2D(grit,bark*vec2(.121,.21)).rgb-.5;
+          diffuseColor.rgb*=.91+dot(grain,vec3(.44,.28,.26))+dot(marks,vec3(.17,.25,.39));
+         }`)
+      s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',
+        '#include <normal_fragment_begin>\nif(sprig.w>=-1.)normal*=faceDirection;')
     }
     return material
   }
   withBark(leaves)
-  const depth=withBark(new T.MeshDepthMaterial({map:atlas,alphaTest:.34,depthPacking:T.RGBADepthPacking,side:T.DoubleSide}))
+  withBark(wood)
+  const depth=withBark(new T.MeshDepthMaterial({map:atlas,alphaTest:.44,depthPacking:T.RGBADepthPacking,side:T.DoubleSide}))
   const dummy=new T.Object3D(),col=new T.Color(),groups=[]
   for(const kind of ['palm','canopy','shrub']){
     const items=plants.filter(t=>t.kind===kind)
     for(const t of items){
-      dummy.position.set(t.x,t.y,t.z);dummy.rotation.y=t.angle;dummy.scale.setScalar(t.size)
+      dummy.position.set(t.x,t.y,t.z);dummy.rotation.y=t.angle
+      const vary=kind==='canopy'?.19:kind==='shrub'?.12:0
+      dummy.scale.set(t.size*(1+vary*Math.sin(t.x)),t.size*(1+vary*Math.cos(t.z)),t.size*(1+vary*Math.sin(t.z*2)))
       dummy.updateMatrix();t.matrix=dummy.matrix.clone()
     }
     const meshes=[0,1,2].map(detail=>{

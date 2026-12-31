@@ -10,8 +10,14 @@ palette()
 for spec in [('RoseStone','904d42',.35),('StepLip','b77e65',.34),('Riser','6e3832',.42),
              ('Terrazzo','d0cec2',.32),('FloorTrim','334744',.25),('Escalator','363539',.57),
              ('Champagne','c8bda7',.25,.35),('Strip','233962',.42),('Spandrel','839295',.32),
-             ('Shade','383936',.75),('Clerestory','94aeb9',.27)]:
+             ('Shade','302f2c',.75),('Clerestory','b5cfe5',.27),('Support','d9eff7',.17)]:
     material(*spec)
+for key,alpha in [('Clear',.19),('Clerestory',.51),('Support',.052)]:
+    import bpy
+    glass = bpy.data.materials[key]
+    glass.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value = alpha
+    glass.surface_render_method = 'BLENDED'
+    glass.diffuse_color[3] = alpha
 d = json.loads(Path(__file__).with_suffix('.json').read_text(encoding='utf8'))
 floor,front,width,count,run,rise,back = [d[k] for k in ('floor','front','width','steps','run','rise','back')]
 top, end = floor+count*rise,front-count*run
@@ -145,10 +151,16 @@ for j in range(2):
     shop.box(0,base+4.155,-.132,18.145,.314,.65,'Pearl')
 name = Mesh('DiningTitle')
 for k,ch in enumerate('饮食服务中心'):
-    name.glyph(ch,'simkai.ttf',(k-2.5)*1.096,4.473,.143,.807 if ch!='心' else .61,.109,stretch=1.17 if ch=='心' else 1.012)
-shop.box(0,3.914,.037,6.747,1.101,.128,'Spandrel')
-shop.box(0,12.274,-6.283,18.413,.229,14.841,'Porcelain')
-shop.box(0,12.501,-6.457,18.218,.184,14.214,'Pale')
+    name.glyph(ch,'simkai.ttf',(k-2.5)*1.096,4.628,.143,.931 if ch!='心' else .527,.109,stretch=1.31 if ch=='心' else .958)
+shop.box(0,4.107,.037,6.747,1.101,.128,'Support')
+for s in (-1,1):
+    shop.box(s*6.657,12.274,-6.283,5.099,.229,14.841,'Porcelain')
+    shop.box(s*6.612,12.501,-6.457,4.993,.184,14.214,'Pale')
+for z in (-13.22,.48):
+    shop.box(0,12.267,z,8.34,.395,1.274,'Pale')
+for i in range(7):
+    shop.box(0,12.423,-1.045-1.784*i,8.253,.062,1.774,'Clerestory')
+    shop.box(0,12.14,-.153-1.784*i,8.331,.398,.119,'Silver')
 for i in range(4):
     z = -1.85-3.18*i
     high.box(0,12.01,z,17.964,.117,.138,'Silver')
@@ -160,7 +172,7 @@ for i in range(4):
     for x in (-8.775,8.775):
         high.box(x,11.249,z,.242,1.097,.251,'Pale')
 for i in range(-5,6):
-    high.box(1.561*i,12.107,-6.846,.083,.184,13.635,'Silver')
+    high.box(1.561*i,12.107,-6.846,.083,.331,13.635,'Silver')
 for piece in (body,steps,rail,steel,door,shop,high,name):
     piece.finish()
 export(sys.argv[1])

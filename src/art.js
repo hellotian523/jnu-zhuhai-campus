@@ -96,11 +96,11 @@ export function daylight(scene,renderer){
         float v=clamp(d.y,0.,1.);
         vec3 sun=normalize(vec3(-.89,1.07,.28));
         float s=max(dot(sun,d),0.);
-        vec3 base=mix(vec3(.735,.867,.988),vec3(.017,.144,.64),pow(v,.27));
+        vec3 base=mix(vec3(.655,.801,.939),vec3(.016,.143,.587),pow(v,.29));
         base+=vec3(.36,.30,.22)*pow(s,14.);
         vec2 p=d.xz/max(.06,d.y+.04)*1.35+vec2(3.2,5.);
         float f=n(p)*.48+n(p*2.3)*.23+n(p*4.8)*.13+n(p*10.8)*.079+n(p*22.)*.044+n(p*43.)*.025+n(p*94.)*.012;
-        float cloud=smoothstep(.563,.707,f)*smoothstep(.02,.16,v);
+        float cloud=smoothstep(.618,.749,f)*smoothstep(.05,.22,v);
         base=mix(base,mix(vec3(.69,.793,.89),vec3(1.,.99,.963),smoothstep(.54,.77,f)),cloud);
         base+=vec3(1.,.97,.91)*(smoothstep(.9996,.9998,s)+.42*pow(s,160.));
         vec3 deep=mix(vec3(.062,.14,.224),vec3(.003,.011,.052),pow(v,.37));
@@ -126,7 +126,7 @@ export function daylight(scene,renderer){
       sparkle.visible=night
     }
     const high=camera.position.y>110
-    scene.fog.density=high?.00042:night?.00215:.00125
+    scene.fog.density=high?.00036:night?.00215:.00068
     if(force||last.distanceTo(camera.position)>36){
       last.copy(camera.position)
       focus.position.copy(camera.position);focus.position.y=0

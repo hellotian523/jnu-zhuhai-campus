@@ -53,6 +53,7 @@ async function search(id){
 try{
   await load(page)
   report.loadMs=await page.evaluate(()=>Math.round(survey.ready))
+  report.stages=await page.evaluate(()=>survey.stages)
   report.device=await page.evaluate(()=>{
     const gl=survey.renderer.getContext()
     return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)

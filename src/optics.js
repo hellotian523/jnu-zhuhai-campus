@@ -54,7 +54,7 @@ export function optics(renderer,scene,camera,compact){
         #include <colorspace_fragment>
       }`
   })))
-  return night=>{
+  const render=night=>{
     if(camera.position.y>120||compact){
       renderer.render(scene,camera)
       return
@@ -70,4 +70,11 @@ export function optics(renderer,scene,camera,compact){
     renderer.info.render.calls+=calls
     renderer.info.render.triangles+=triangles
   }
+  // Desktop shades into a linear target. Warm exactly that variant while terrain is built.
+  render.prepare=()=>{
+    if(!compact)renderer.setRenderTarget(buffer)
+    try{return renderer.compileAsync(scene,camera)}
+    finally{renderer.setRenderTarget(null)}
+  }
+  return render
 }

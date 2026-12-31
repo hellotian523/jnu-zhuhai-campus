@@ -53,7 +53,7 @@ export function reflectionProbe(renderer,scene,water,camera,compact){
 }
 
 export function finishMaterial(mat,style=''){
-  mat.customProgramCacheKey=()=>style?'glazing-'+style:'stone'
+  mat.customProgramCacheKey=()=>style?['blue','aqua'].includes(style)?'glazing-'+style:'glazing':'stone'
   mat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{dayPhase:nightValue,noiseTile:{value:surfaceNoise()},envPicture:reflection,hasPicture:hasImage})
     s.vertexShader='varying vec3 modelPoint;\n'+s.vertexShader.replace('#include <project_vertex>',`
