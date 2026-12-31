@@ -3,6 +3,7 @@ import {buildWorld} from './world.js'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import {readModel} from './model-assets.js'
 import gate from '../modeling/gate.glb'
+import dining from '../modeling/dining.glb'
 import {visibleFrom} from './navigation.js'
 import {daylight} from './art.js'
 import {optics} from './optics.js'
@@ -79,7 +80,7 @@ async function run(){
   size();addEventListener('resize',size)
   await progress(.12,'读取西门与校园构件…')
   const models={}
-  for(const [name,bytes] of Object.entries({gate}))models[name]=await readModel(gunzipSync(bytes),name)
+  for(const [name,bytes] of Object.entries({gate,dining}))models[name]=await readModel(gunzipSync(bytes),name)
   await progress(.23,'沿求知路搭建校园建筑…')
   const {world,plan,scene,route}=buildWorld(models)
   await progress(.46,'铺设道路与运动场…')
@@ -245,7 +246,7 @@ async function run(){
     camera.updateMatrixWorld()
     applyLight(camera,actor.night,force)
     trees(camera);water.update(now*.001)
-    reflect(force,actor.y<6&&pointIn(byId.library.poly,x,z))
+    reflect(force,actor.y<6&&(pointIn(byId.library.poly,x,z)||pointIn(byId.canteen.poly,x,z)))
     const labels=[]
     let nearby=null,nearest=actor.flight?120:65
     for(const p of places){

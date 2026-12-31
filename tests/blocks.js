@@ -4,6 +4,8 @@ import * as THREE from 'three'
 import {blockData} from '../src/block-data.js'
 import {buildBlocks} from '../src/blocks.js'
 import {xy,uv,touches,pointIn,dist,interp} from '../src/geo.js'
+import {models} from './models.js'
+import dining from '../modeling/dining.json' with {type:'json'}
 
 const features=JSON.parse(readFileSync(new URL('../evidence/osm.json',import.meta.url),'utf8'))
 const places=blockData.map(p=>{
@@ -11,7 +13,7 @@ const places=blockData.map(p=>{
   return f ? {...p,poly:f.points,holes:f.holes} : p
 })
 const scene=new THREE.Scene(), solids=[], paths=[]
-buildBlocks({scene,features,places,solid:p=>solids.push(p),surface:(p,h)=>paths.push([p,h]),label:()=>new THREE.Group()})
+buildBlocks({scene,features,places,models,solid:p=>solids.push(p),surface:(p,h)=>paths.push([p,h]),label:()=>new THREE.Group()})
 scene.updateMatrixWorld(true)
 const blocked=q=>solids.some(p=>touches(p,...q,.34))
 const height=q=>Math.max(0,...paths.filter(([p])=>pointIn(p,...q)).map(([,h])=>typeof h==='function'?h(...q):h))
@@ -57,4 +59,9 @@ function stepTest(id,x,z,runX,runZ,count) {
 }
 stepTest('library',130.94,114.94,0,.344,13)
 stepTest('gym',-134.8+44.46,-175.9,.355,0,27)
-console.log(places.length+' 处入口，'+samples+' 个实走点，40 级台阶网格与步行高度一致。')
+const {u,v,steps,run,rise,front,floor}=dining
+assert.equal(walk([u,-141],[u,-158.6]),floor+steps*rise)
+assert.equal(walk([u,-158.6],[u,-141]),0)
+assert(blocked(xy(u+2.5,v-4))&&blocked(xy(u-2.1,v))&&blocked(xy(u,-160)))
+stepTest('canteen',u,v+front,0,-run,steps)
+console.log(places.length+' 处入口，'+samples+' 个实走点，'+(40+steps)+' 级台阶网格与步行高度一致。')

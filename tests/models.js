@@ -5,7 +5,7 @@ import * as T from 'three'
 import {readModel} from '../src/model-assets.js'
 
 export const models={}
-for(const name of ['gate']){
+for(const name of ['gate','dining']){
   const bytes=readFileSync('modeling/'+name+'.glb')
   const report=JSON.parse(readFileSync('modeling/'+name+'.qa.json'))
   assert.equal(createHash('sha256').update(bytes).digest('hex'),report.sha256)

@@ -3,6 +3,7 @@ import {campusPoint} from './block-data.js'
 import {buildLibrary} from './block-library.js'
 import {buildGym} from './block-gym.js'
 import {rng} from './geo.js'
+import dining from '../modeling/dining.json' with {type:'json'}
 
 const ivory = '#f5f2e9', plaster = '#e7e5dc', trim = '#bcc7c2'
 
@@ -130,9 +131,11 @@ function canteen(ctx,p) {
   const m=model(ctx,p.id)
   const poly=p.poly.map(m.local)
   // Two-storey east wing and the blue open gallery on the square side of the clock.
-  const main=[poly[0],[20.9,-211.2],...poly.slice(5)]
+  const {u,v,front,width,steps,run,rise,back,floor}=dining
+  const main=[poly[0],[20.9,-211.2],...poly.slice(5,15),
+    [u+9,-147.2],[u+9,v+back],[u-9,v+back],[u-9,-148],...poly.slice(18)]
   m.slab(main,0,12.3,plaster,'#c3c7c1')
-  m.sides(main,3,'regular',4.1,[15,16,17])
+  m.sides(main,3,'regular',4.1,[12,13,14])
   m.solid(main)
   const upper=rect(20.9,-211.2,51.4,-193.1)
   m.slab(upper,0,8.57,plaster,'#c3c7c1')
@@ -147,14 +150,22 @@ function canteen(ctx,p) {
     }
     m.box(x,13.84,-155.6,7.15,.29,11.66,trim)
   }
-  const front = -145.83
-  m.box(-8,0,front-.46,18.1,12.13,1.37,plaster)
-  m.solid(rect(-17,-147,.9,front+.24))
-  m.windows([-16.91,front+.26],[.84,front+.26],.36,11.6,'aqua',5,3)
-  for(let i=0;i<=3;i++)m.box(-8,4.05*i,front+.3,18.52,.23,1.13,ivory)
-  for(let i=0;i<=4;i++)m.box(-17+i*4.54,0,front+.55,.24,12.34,.39,ivory)
-  m.box(-8,11.82,front+.64,18.7,.61,1.51,ivory)
-  entrance(ctx,m,'学生食堂',-8,front+.59,7)
+  const hall=ctx.models.dining
+  hall.position.set(u,0,v)
+  m.group.add(hall)
+  for(const s of [-1,1]){
+    m.solid(rect(u+s*1.59,v-.38,u+s*9.03,v+.39))
+    m.solid(rect(u+s*1.57,v+.35,u+s*1.7,v+1.28))
+    m.solid(rect(u+s*8.81,v+back,u+s*9.04,v+.13))
+    m.solid(rect(u+s*1.66,v+back,u+s*8.92,v-3.13))
+  }
+  m.solid(rect(u-9,v+back-.14,u+9,v+back+.18))
+  m.surface(rect(u-9,v+back,u+9,v+1.32),floor)
+  for(let i=0;i<steps;i++){
+    const z=v+front-i*run
+    m.surface(rect(u-width/2,z-run-.001,u+width/2,z),floor+rise*(i+1))
+  }
+  m.surface(rect(u-width/2,v+back,u+width/2,v+front-steps*run),floor+steps*rise)
   m.box(48.68,0,-196.31,7.8,8.7,7.8,ivory)
   m.solid(rect(44.78,-200.21,52.58,-192.41))
   m.box(56.7,4.22,-206.38,11.4,.37,10.18,'#6190b3')

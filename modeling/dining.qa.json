@@ -1,0 +1,37 @@
+{
+  "blender": "5.3.1",
+  "asset": "dining",
+  "objects": [
+    "Hall",
+    "Stairs",
+    "Near_Handrails",
+    "Escalators",
+    "Near_Leaves",
+    "Frontage",
+    "Near_Truss",
+    "DiningTitle"
+  ],
+  "triangles": 13880,
+  "bytes": 856828,
+  "sha256": "ea2a3c78b44db8234543ecd0c9e228fc3ebb2c39269951ec2ef9f0fd99f55548",
+  "qa": {
+    "pass": true,
+    "errors": [],
+    "warnings": [
+      "Hall: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "Stairs: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "Near_Handrails: ~99.9% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "Escalators: ~99.3% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "Near_Leaves: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "Frontage: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "Near_Truss: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "hidden back-to-back faces: Escalators (168 pairs) - delete to save tris",
+      "hidden back-to-back faces: Stairs (92 pairs) - delete to save tris",
+      "hidden back-to-back faces: Hall (85 pairs) - delete to save tris",
+      "hidden back-to-back faces: Hall<->Near_Leaves (4 pairs) - delete to save tris",
+      "hidden back-to-back faces: Near_Leaves<->Frontage (2 pairs) - delete to save tris",
+      "asset lowest point z=-0.088 (not resting on ground plane z=0)"
+    ],
+    "skipped": []
+  }
+}
