@@ -25,3 +25,23 @@ python -m pip --isolated install --target .research/blender --only-binary=:all: 
 $env:PYTHONPATH='.research/blender'
 python -c "import bpy; print(bpy.app.version_string, bpy.app.background)"
 ```
+
+创建候选的文件名前缀必须尚未占用。题字转换在 Windows 上用本机楷体和 Times New Roman Bold，固定字样只保留网格。构建页面、复检已提交的文件均不需要字体。
+
+```powershell
+python modeling/gate.py .work/next/gate
+python modeling/check.py .work/next/gate.blend
+git clone https://github.com/EL4CTEO/blender-skills.git .research/blender-skills
+git -C .research/blender-skills checkout --detach b41afe28b202d88502666979493aaf093e3fccef
+python modeling/check.py .work/next/gate.blend --skills .research/blender-skills
+```
+
+第二行在空场景回读配对的 GLB，最后一行还核对两份检查程序的 SHA-256 并调用游戏资产检查。通过后将同名 blend、glb 和 qa.json 一起纳入本目录。npm run check 使用 Three.js 重新解析提交的 GLB 并对照报告。打包时 gzip 压缩，运行时从内存解压，不需要在线解码器。
+
+## 西门
+
+[正视](../preview/blender-gate/gate.jpg) · [题字](../preview/blender-gate/gateCrown.jpg) · [侧面](../preview/blender-gate/gateSide.jpg) · [门岗](../preview/blender-gate/gateDetail.jpg) · [检查记录](gate.qa.json)
+
+A02 正面照片宽 1103 像素。正面外缘约在 x=170 和 936，内缘约在 x=270 和 837，净宽与总宽之比约为 0.740。模型取 18.92/25.88 ≈ 0.731，保持门洞尺度。按拱腹可见比例将进深从 5.44 米缩至 4.24 米。尺度和题字笔形都是估计。左右翼墙各保留一对带线脚的壁柱与内凹饰框，伸缩门按收起状态建模。校方照片不是正射测量，无法据此精确确定进深或门岗尺寸。
+
+模型检查发现第一稿有 14 处斜杆未连接，加装连接销后通过。竖墙脚刻意埋地 42 毫米，重复 UV 供平铺墙面使用。6 个对象和 41608 个三角面均已回读。近景门机与内檐在 118 米外隐去。以上为首个西门候选版画面。

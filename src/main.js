@@ -1,5 +1,8 @@
 import * as T from 'three'
 import {buildWorld} from './world.js'
+import {gunzipSync} from 'three/addons/libs/fflate.module.js'
+import {readModel} from './model-assets.js'
+import gate from '../modeling/gate.glb'
 import {visibleFrom} from './navigation.js'
 import {daylight} from './art.js'
 import {optics} from './optics.js'
@@ -74,8 +77,11 @@ async function run(){
     camera.updateProjectionMatrix()
   }
   size();addEventListener('resize',size)
-  await progress(.16,'沿求知路搭建校园建筑…')
-  const {world,plan,scene,route}=buildWorld()
+  await progress(.12,'读取西门与校园构件…')
+  const models={}
+  for(const [name,bytes] of Object.entries({gate}))models[name]=await readModel(gunzipSync(bytes),name)
+  await progress(.23,'沿求知路搭建校园建筑…')
+  const {world,plan,scene,route}=buildWorld(models)
   await progress(.46,'铺设道路与运动场…')
   terrain(scene)
   ground(scene,plan.plants,plan.lights)

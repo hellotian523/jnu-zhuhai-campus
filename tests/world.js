@@ -7,8 +7,9 @@ import {dist,interp,xy,pointIn} from '../src/geo.js'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import './blocks.js'
+import {models} from './models.js'
 
-const {scene,route,world,plan}=buildWorld()
+const {scene,route,world,plan}=buildWorld(models)
 const errors=[]
 const check=(ok,msg)=>{if(!ok)errors.push(msg)}
 scene.updateMatrixWorld()

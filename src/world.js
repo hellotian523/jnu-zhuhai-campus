@@ -10,9 +10,9 @@ import {label} from './art.js'
 import {createWorld,navigatorFor} from './navigation.js'
 import {features,mainPlaces,blockPlaces,extensionPlaces} from './campus.js'
 
-export function buildWorld(scene=new T.Scene()){
+export function buildWorld(models,scene=new T.Scene()){
   const world=createWorld()
-  const ctx={scene,features,label,solid:world.solid,surface:world.surface}
+  const ctx={scene,features,models,label,solid:world.solid,surface:world.surface}
   buildLandmarks({...ctx,places:mainPlaces})
   buildBlocks({...ctx,places:blockPlaces})
   buildExtension({...ctx,places:extensionPlaces})

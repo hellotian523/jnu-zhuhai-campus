@@ -3,11 +3,17 @@ import {readFileSync,writeFileSync,linkSync,unlinkSync,statSync} from 'node:fs'
 import {createHash,randomUUID} from 'node:crypto'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
+import {gzipSync} from 'node:zlib'
 
 const read=f=>readFileSync(f,'utf8')
 const result=await build({
   entryPoints:['src/main.js'],platform:'browser',bundle:true,write:false,
-  minify:true,format:'iife',target:'es2022',legalComments:'inline'
+  minify:true,format:'iife',target:'es2022',legalComments:'inline',
+  plugins:[{name:'embedded-models',setup(builder){
+    builder.onLoad({filter:/\.glb$/},({path})=>({
+      contents:gzipSync(readFileSync(path),{level:9}),loader:'binary'
+    }))
+  }}]
 })
 const script=result.outputFiles[0].text
 const license=read('node_modules/three/LICENSE')+'\nMap data © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright\n'+
