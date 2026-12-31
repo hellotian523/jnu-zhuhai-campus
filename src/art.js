@@ -56,7 +56,7 @@ export function daylight(scene,renderer){
   const sun=new T.DirectionalLight(0xfff1d4,2.2)
   sun.castShadow=true
   const compact=window.matchMedia('(pointer:coarse)').matches
-  sun.shadow.mapSize.setScalar(compact?1024:2048)
+  sun.shadow.mapSize.setScalar(compact?1536:3072)
   const sc=sun.shadow.camera
   Object.assign(sc,{near:1,far:550,left:-115,right:115,top:115,bottom:-115})
   sc.updateProjectionMatrix()
@@ -94,13 +94,13 @@ export function daylight(scene,renderer){
       void main(){
         vec3 d=normalize(vDir);
         float v=clamp(d.y,0.,1.);
-        vec3 sun=normalize(vec3(-.80,1.07,.61));
+        vec3 sun=normalize(vec3(-.89,1.07,.28));
         float s=max(dot(sun,d),0.);
-        vec3 base=mix(vec3(.775,.90,.99),vec3(.045,.286,.666),pow(v,.49));
+        vec3 base=mix(vec3(.735,.867,.988),vec3(.017,.144,.64),pow(v,.27));
         base+=vec3(.36,.30,.22)*pow(s,14.);
         vec2 p=d.xz/max(.06,d.y+.04)*1.35+vec2(3.2,5.);
-        float f=n(p)*.55+n(p*2.3)*.25+n(p*4.8)*.12+n(p*9.8)*.055+n(p*22.)*.025;
-        float cloud=smoothstep(.49,.75,f)*smoothstep(.02,.21,v);
+        float f=n(p)*.48+n(p*2.3)*.23+n(p*4.8)*.13+n(p*10.8)*.079+n(p*22.)*.044+n(p*43.)*.025+n(p*94.)*.012;
+        float cloud=smoothstep(.563,.707,f)*smoothstep(.02,.16,v);
         base=mix(base,mix(vec3(.69,.793,.89),vec3(1.,.99,.963),smoothstep(.54,.77,f)),cloud);
         base+=vec3(1.,.97,.91)*(smoothstep(.9996,.9998,s)+.42*pow(s,160.));
         vec3 deep=mix(vec3(.062,.14,.224),vec3(.003,.011,.052),pow(v,.37));
@@ -117,11 +117,11 @@ export function daylight(scene,renderer){
     sky.position.copy(camera.position);sparkle.position.copy(camera.position)
     if(nightValue.value!==Number(night)||force){
       nightValue.value=Number(night)
-      hemi.intensity=night?.365:1.56
-      hemi.color.set(night?0x9dbcec:0xf0f7ff)
-      hemi.groundColor.set(night?0x5b779c:0xe1d9cf)
-      sun.color.set(night?0x87acee:0xfff1d4)
-      sun.intensity=night?.42:2.2
+      hemi.intensity=night?.43:1.67
+      hemi.color.set(night?0x9dbcec:0xdcecfe)
+      hemi.groundColor.set(night?0x5b779c:0xd9e1ed)
+      sun.color.set(night?0x87acee:0xfff8ee)
+      sun.intensity=night?.45:3.63
       scene.fog.color.set(night?0x254565:0xddeeff)
       sparkle.visible=night
     }
@@ -130,8 +130,8 @@ export function daylight(scene,renderer){
     if(force||last.distanceTo(camera.position)>36){
       last.copy(camera.position)
       focus.position.copy(camera.position);focus.position.y=0
-      sun.position.copy(focus.position).add(new T.Vector3(-160,214,122))
-      const r=high?550:115
+      sun.position.copy(focus.position).add(new T.Vector3(-178,214,56))
+      const r=high?550:92
       Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,far:high?1100:550,near:high?-300:1})
       sc.updateProjectionMatrix()
       renderer.shadowMap.needsUpdate=true

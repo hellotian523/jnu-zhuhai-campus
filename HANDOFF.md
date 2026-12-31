@@ -1,5 +1,12 @@
 # 珠海校区漫游交接
 
+## 2026-12-31 · 第二版
+
+- [第二轮实走](preview/v2/README.md) 已重测。树形和日照按校区实拍调整，新建道路网格、地表纹理与接触阴影。二次俯拍确认路网和湖岸不再被草地盖住。移动端飞行按钮异步出现，测试等待按钮可见后完成实际触摸。
+- src/campus.js 的 stop 是门前视角，entry 是入口通行检查点。改动路网后执行 python tools/paving.py。Shapely 2 只用于重算，运行成品无需 Python。
+- 新版本生成 candidate-v数字.html，截图输出到 .work/v数字/walk 和 .work/v数字/views 后运行 node tools/promote.js v数字。脚本拒绝覆盖已有预览或未提交的成品，校验实走报告和源码重建哈希。
+- 下一步补玻璃与窗台进深、行政楼前庭和教学区弧翼，验证室内与正射比对。
+
 ## 2026-12-31 · 首次可玩版
 
 - 成品 [index.html](index.html) 已和通过验证的 candidate-c.html 校验为同一文件内容。构建、打开和操作见 [README](README.md)。42 个导览点聚合在 src/campus.js，按 arch、blocks、site、extension 分组。

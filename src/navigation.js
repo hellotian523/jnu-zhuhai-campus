@@ -1,7 +1,25 @@
-import {areas,roads,water,bridge,pier,byId,bounds} from './campus.js'
+import {areas,roads,water,bridge,pier,byId,bounds,map} from './campus.js'
 import {pointIn,touches,dist,segmentSq,box,interp,closest,rect,yaw,xy} from './geo.js'
 
 export const radius=.31
+const buildings=map.buildings.map(({id,poly})=>({id,poly,extent:box(poly),height:byId[id].height}))
+export function visibleFrom([x,z],eye,[endX,endZ],level,id){
+  const dx=endX-x,dz=endZ-z
+  for(const b of buildings){
+    if(id===b.id||Math.min(eye,level)>b.height)continue
+    const [w,n,e,s]=b.extent
+    if(w>Math.max(x,endX)||e<Math.min(x,endX)||n>Math.max(z,endZ)||s<Math.min(z,endZ))continue
+    if(eye<b.height&&pointIn(b.poly,x,z))return false
+    for(let i=0,j=b.poly.length-1;i<b.poly.length;j=i++){
+      const [a,c]=b.poly[j],u=b.poly[i][0]-a,v=b.poly[i][1]-c
+      const k=dx*v-dz*u
+      if(Math.abs(k)<1e-7)continue
+      const t=((a-x)*v-(c-z)*u)/k,f=((a-x)*dz-(c-z)*dx)/k
+      if(t>.0001&&t<.9999&&f>=0&&f<=1&&eye+(level-eye)*t<b.height)return false
+    }
+  }
+  return true
+}
 const cell=16
 function index() {
   const buckets=new Map(),empty=[]

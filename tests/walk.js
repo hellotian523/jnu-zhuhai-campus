@@ -94,7 +94,7 @@ try{
     const delay=Date.now()-start
     await page.evaluate(()=>survey.advance(1))
     const frame=await page.evaluate(id=>{
-      const trace=[],at=survey.places.find(p=>p.id===id).entry
+      const trace=[]
       let n=0,maxStep=0,collisions=0,maxRise=0
       const world=survey.world
       while(survey.state().target&&survey.state().remaining>32&&n<15000){
@@ -117,11 +117,14 @@ try{
       survey.advance(32)
       return {n,s:survey.state()}
     })
-    assert(!end.s.target&&dist(end.s.p,byId[id].entry)<.01,'未到达 '+id+' '+JSON.stringify(end.s))
+    assert(!end.s.target&&dist(end.s.p,byId[id].stop)<.01,'未到达 '+id+' '+JSON.stringify(end.s))
     assert(frame.maxStep<.105&&frame.collisions===0)
     const moved=end.s.walked-before.walked
     assert(Math.abs(moved-first.remaining)<.01,'移动距离异常 '+id)
-    const entry={id,name:byId[id].name,start:before.p,end:end.s.p,metres:+moved.toFixed(3),simulatedFrames:frame.n+end.n+1,routeClickMs:delay,collisions:frame.collisions,trace:frame.trace}
+    const labels=await page.locator('.pin:visible').allTextContents()
+    assert(labels.includes(byId[id].name),'目标标签未显示 '+id)
+    if(id!=='lake')assert.deepEqual(labels,[byId[id].name],'入口显示遮挡后的标签 '+id)
+    const entry={id,name:byId[id].name,start:before.p,end:end.s.p,labels,metres:+moved.toFixed(3),simulatedFrames:frame.n+end.n+1,routeClickMs:delay,collisions:frame.collisions,trace:frame.trace}
     report.route.push(entry);save()
     console.log(id,moved,delay)
     await snap('0'+(++count)+'-'+id)
@@ -168,6 +171,7 @@ try{
   report.touch={distance:touch.walked,turn:touch.yaw}
   await mobile.locator('#fly').tap()
   assert(await mobile.evaluate(()=>survey.actor.flight))
+  await mobile.locator('#up').waitFor({state:'visible',timeout:5000})
   const up=await mobile.locator('#up').boundingBox()
   const y0=await mobile.evaluate(()=>survey.actor.y)
   await send('touchStart',[{x:up.x+12,y:up.y+12,id:1}]);await mobile.waitForTimeout(350);await send('touchEnd',[])

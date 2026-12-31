@@ -1,8 +1,9 @@
 import * as T from 'three'
 import elevation from '../evidence/elevation.json' with {type:'json'}
-import {areas,roads,features,water,places,geo} from './campus.js'
-import {clamp,lerp,rng,dist,xy,yaw,pointIn,segmentSq} from './geo.js'
-import {canvasTexture,plane,grain} from './art.js'
+import {areas,features,water,places} from './campus.js'
+import {clamp,lerp,rng,yaw,pointIn,segmentSq} from './geo.js'
+import {canvasTexture,plane} from './art.js'
+import {surfaceNoise,paving} from './paving.js'
 
 const verts=areas.map(p=>[...p,p[0]])
 function rise(x,z){
@@ -22,7 +23,7 @@ export function hill(x,z) {
 }
 export function terrain(scene){
   const n=246,rand=rng(17),colors=[],pos=[],index=[]
-  const color=new T.Color(),dark=new T.Color('#37684e'),light=new T.Color('#80a169')
+  const color=new T.Color(),dark=new T.Color('#204533'),light=new T.Color('#547837')
   function coord(i){
     const sign=i<n/2?-1:1,t=Math.abs(i-n/2)
     return sign*(t*6+Math.max(0,t-88)**2*1.24)
@@ -30,7 +31,8 @@ export function terrain(scene){
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
     const x=coord(i),z=coord(j),y=hill(x,z)
     pos.push(x,y-.31,z)
-    color.copy(dark).lerp(light,clamp(.18+y*.0025+.1*Math.sin(z*.049+x*.017)+rand()*.23,0,1))
+    color.copy(dark).lerp(light,clamp(.19+y*.001+.12*Math.sin(z*.049+x*.017)+rand()*.28,0,1))
+    if(y<1.5)color.lerp(light,.52)
     colors.push(color.r,color.g,color.b)
     const k=j*(n+1)+i
     if(i<n&&j<n)index.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2)
@@ -40,6 +42,15 @@ export function terrain(scene){
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   g.setIndex(index);g.computeVertexNormals()
   const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}))
+  m.material.onBeforeCompile=s=>{
+    s.uniforms.grit={value:surfaceNoise()}
+    s.vertexShader='varying vec2 groundPos;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngroundPos=position.xz;')
+    s.fragmentShader='uniform sampler2D grit; varying vec2 groundPos;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec3 cells=texture2D(grit,groundPos/185.).rgb-.5;
+      vec3 slopes=texture2D(grit,groundPos/85.).rgb-.5;
+      diffuseColor.rgb*=.89+dot(cells,vec3(.36,.63,.39))+dot(slopes,vec3(.39,.42,.45));`)
+  }
   m.receiveShadow=true
   scene.add(m)
 }
@@ -102,30 +113,6 @@ export function ground(scene,plants,lights){
       stroke(c,closed,4.2,'#677e56')
       stroke(c,closed,1.65,'#d1c2a8')
     }
-    const vehicle=roads.filter(r=>r.width>=6.6)
-    for(const r of roads)stroke(c,r.points,r.width+(r.width>=6.6?4.6:.7),'#aaa490')
-    for(const r of roads)stroke(c,r.points,r.width+(r.width>=6.6?4:0),r.width>=6.6?'#c0b6a4':'#d8cfbe')
-    for(const r of vehicle)stroke(c,r.points,r.width+.4,'#f2ead8')
-    for(const r of vehicle)stroke(c,r.points,r.width,r.kind==='residential'||r.width>9?'#7e8182':'#93958e')
-    c.lineCap='butt'
-    for(const r of vehicle){
-      if(r.width<9)continue
-      if(r.id!=='w154533948')stroke(c,r.points,.19,'#ded2a4',[3.6,5.8])
-      for(let i=1;i<r.points.length;i++){
-        const a=r.points[i-1],b=r.points[i]
-        if(dist(a,b)<18)continue
-        c.save();c.translate(...a);c.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]))
-        for(const sign of [-1,1])stroke(c,[[1,sign*(r.width*.5-.45)],[dist(a,b)-1,sign*(r.width*.5-.45)]],.16,'#eee7d8')
-        c.restore()
-      }
-    }
-    c.save();c.rotate(yaw)
-    for(const [u,v,w,a] of [[-231,162,13,0],[-156,163,13,0],[-57,163,13,0],[-39,24,10,Math.PI/2],[-40,-9,10,Math.PI/2],[-44,-115,10,Math.PI/2],[-46,-176,10,Math.PI/2],[-48,-227,10,Math.PI/2],[33,-123,6,0],[109,-123,6,0]]){
-      c.save();c.translate(u,v);c.rotate(a);c.fillStyle='#f7f4df'
-      for(let k=-w/2+.8;k<w/2-.6;k+=1.08)c.fillRect(-1.65,k,3.3,.52)
-      c.restore()
-    }
-    c.restore()
     for(const p of places){
       if(p.group==='site'||p.poly.length<3)continue
       for(let i=1;i<=4;i++)stroke(c,[...p.poly,p.poly[0]],i*1.15,'#2634251c')
@@ -133,26 +120,20 @@ export function ground(scene,plants,lights){
     for(const {x,z,size} of plants)ao(c,x,z,2.9*size,2.9*size,'#13361b96')
     for(const [x,z] of lights)ao(c,x,z,1.3,1.3,'#32302583')
   })
-  const ground=plane(scene,base,-72,120,1024,1024,0)
-  const grit=canvasTexture(512,512,(c,w,h)=>{
-    c.fillStyle='#c0c0c0';c.fillRect(0,0,w,h)
-    grain(c,w,h,123,52)
-    c.fillStyle='#56565655'
-    const rand=rng(54)
-    for(let i=0;i<4800;i++)c.fillRect(rand()*512,rand()*512,1+rand()*2,1+rand())
-  })
-  grit.wrapS=grit.wrapT=T.RepeatWrapping
+  paving(scene)
+  const ground=plane(scene,base,-72,120,1024,1024,-.077)
   ground.material.onBeforeCompile=shader=>{
-    shader.uniforms.grit={value:grit}
+    shader.uniforms.grit={value:surfaceNoise()}
     shader.fragmentShader='uniform sampler2D grit;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
-      vec3 tint=texture2D(grit,vMapUv*128.).rgb;
-      diffuseColor.rgb*=.58+tint*.85;
-      vec2 pos=(vMapUv-.5)*1024.;
-      vec2 q=mat2(.9464,-.323,.323,.9464)*vec2(pos.x-72.,120.-pos.y);
-      if(diffuseColor.r>.435&&diffuseColor.g>.37){
-        vec2 g=abs(fract(q/vec2(1.2,.6)+.5)-.5)/max(fwidth(q/vec2(1.2,.6)),vec2(.0001));
-        diffuseColor.rgb*=1.-.14*(1.-min(1.,min(g.x,g.y)))*smoothstep(0.,.12,.12-fwidth(q.x));
-      }`)
+      vec2 p=(vMapUv-.5)*1024.;
+      vec3 detail=texture2D(grit,p/4.2).rgb-.5;
+      vec3 tuft=texture2D(grit,p/16.).rgb-.5;
+      vec3 patchy=texture2D(grit,p/76.).rgb-.5;
+      float grass=smoothstep(.0,.105,diffuseColor.g-diffuseColor.r);
+      float lawn=1.+dot(detail,vec3(1.05,.21,.13))+dot(tuft,vec3(.38,.15,.15))+dot(patchy,vec3(.15,.14,.23));
+      float edge=smoothstep(379.,509.,max(abs(p.x),abs(p.y))+patchy.b*16.);
+      diffuseColor.rgb*=mix(.98+.24*detail.r,max(.32,lawn)*.74,grass);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.057,.125,.038)*(.91+patchy.g*.29),edge);`)
   }
 }

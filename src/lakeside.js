@@ -48,7 +48,8 @@ export function lakeWater(scene) {
   }})
   water.userData.placeId='lake'
   water.rotation.x=-Math.PI/2
-  water.position.y=.034
+  water.position.y=-.023
+  water.material.polygonOffset=true;water.material.polygonOffsetFactor=-1;water.material.polygonOffsetUnits=-2
   water.material.uniforms.night=nightValue
   const render=water.onBeforeRender
   let previous=-Infinity

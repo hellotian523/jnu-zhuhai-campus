@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {buildWorld} from './world.js'
+import {visibleFrom} from './navigation.js'
 import {daylight} from './art.js'
+import {optics} from './optics.js'
 import {lakeWater} from './lakeside.js'
 import {terrain,ground,hill} from './ground.js'
 import {vegetation} from './landscape.js'
@@ -79,6 +81,7 @@ async function run(){
   const water=lakeWater(scene)
   await progress(.66,'布置树木、路灯和湖面倒影…')
   const applyLight=daylight(scene,renderer)
+  const composite=optics(renderer,scene,camera,matchMedia('(pointer:coarse)').matches)
   const trees=vegetation({scene,solid:world.solid,surface:world.surface},plan)
   const ribbon=routeRibbon(world,scene)
   const raycaster=new T.Raycaster()
@@ -100,8 +103,8 @@ async function run(){
   function home(){
     stop()
     locate([-387.4,38.31])
-    face([-360.4,47.69],7.05)
-    camera.zoom=innerWidth<600?.83:1
+    face([-360.4,47.69],8.76)
+    camera.zoom=innerWidth<600?.83:1.17
     camera.updateProjectionMatrix()
   }
   function arrive(id){
@@ -111,6 +114,10 @@ async function run(){
     else if(id==='gate')face([b.x,b.z],6.4)
     else if(id==='rome')face([byId.clock.x,byId.clock.z],10)
     else if(id==='forest')face([127,-252],3)
+    else if(b.stop!==b.entry){
+      const p=id==='teaching'?xy(75.44,44):b.entry
+      face(p,world.height(...p)+Math.min(6.4,actor.y+dist(p,actor.p)*.29))
+    }
     else face([b.x,b.z],Math.max(eye,Math.min(b.height*.34,actor.y+dist(actor.p,[b.x,b.z])*.33)))
   }
   function land(){
@@ -126,7 +133,11 @@ async function run(){
     for(const hit of raycaster.intersectObjects(pickable,true)){
       let obj=hit.object
       while(obj&&!obj.userData.placeId)obj=obj.parent
-      if(obj&&byId[obj.userData.placeId]){ui.select(obj.userData.placeId);return}
+      if(hit.point.y<-.04)return
+      if(obj&&byId[obj.userData.placeId]){
+        ui.select(obj.userData.placeId);return
+      }
+      if(hit.distance>.4)return
     }
   }
   function action(type,value){
@@ -155,13 +166,13 @@ async function run(){
       actor.pitch=-Math.PI/2;actor.yaw=0;camera.zoom=1;camera.updateProjectionMatrix()
     }
     if(type==='goto'&&byId[value]){
-      stop();locate(byId[value].entry);arrive(value)
+      stop();locate(byId[value].stop);arrive(value)
       camera.zoom=1;camera.updateProjectionMatrix()
     }
     if(type==='navigate'&&byId[value]){
       stop()
       if(actor.flight)land()
-      const next=route(actor.p,byId[value].entry)
+      const next=route(actor.p,byId[value].stop)
       if(!next){ui.toast('此处无法连通，请回到道路或从西门出发。');return}
       target=value;path=next
       lookUntil=0
@@ -219,6 +230,8 @@ async function run(){
   }
   function draw(now,force=false){
     const [x,z]=actor.p
+    const near=actor.flight?Math.max(.22,.09*(actor.y-68)):.22
+    if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
     camera.position.set(x,actor.y,z)
     camera.rotation.set(actor.pitch,-actor.yaw,0)
     camera.updateMatrixWorld()
@@ -231,12 +244,16 @@ async function run(){
       const gateDist=Math.min(d,dist(actor.p,p.entry)+4)
       if(gateDist<nearest){nearest=gateDist;nearby=p.id}
       if(!actor.flight&&(d>164||d<3.8))continue
-      V.set(p.x,p.height+1.8,p.z).project(camera)
+      const door=!actor.flight&&p.group!=='site'&&p.id!=='gate'&&gateDist<35
+      const anchor=door?p.entry:[p.x,p.z]
+      const y=door?world.height(...anchor)+(p.id==='library'?9.45:Math.min(7.4,2.6+.23*dist(actor.p,anchor))):p.height+1.8
+      V.set(anchor[0],y,anchor[1]).project(camera)
       if(V.z>1||V.z<0||Math.abs(V.x)>1||Math.abs(V.y)>1)continue
+      if(!visibleFrom(actor.p,actor.y,anchor,y,p.id))continue
       labels.push({id:p.id,distance:d,x:(V.x+1)*innerWidth*.5,y:(1-V.y)*innerHeight*.5})
     }
     ui.update({x,z,yaw:actor.yaw,flight:actor.flight,night:actor.night,route:path,target,distance:remaining,labels,nearby})
-    renderer.render(scene,camera)
+    composite(actor.night)
   }
   home()
   await progress(.87,'编译材质和光影…')

@@ -55,6 +55,13 @@ export const mainPlaces=prepare(archData,'arch'), blockPlaces=prepare(blockData,
 export const extensionPlaces=prepare(extensionData,'extension')
 export const places=[...mainPlaces,...blockPlaces,...prepare(extra,'site'),...extensionPlaces]
 export const byId=Object.fromEntries(places.map(p=>[p.id,p]))
+// Keep the actual threshold for collision checks and aim the walking tour from the forecourt.
+const stops={admin:[-161,211],teaching:[75.44,61.8],library:[130.8,130],labA:[13,117],
+  labB:[-34,69],labC:[1,10],canteen:[-8,-132.4],center:[77.6,-174],gym:[-67,-175.9]}
+for(const p of places){
+  const offset=p.id==='dorm2'||p.id==='dorm4'?5.1:p.id==='dorm1'||p.id==='dorm3'?-5.1:-7.5
+  p.stop=stops[p.id]?xy(...stops[p.id]):p.kind==='宿舍'?p.entry.map((v,i)=>v+xy(offset,0)[i]):p.entry
+}
 const roadWidths={residential:10,service:6.7,primary:13,footway:2.6,steps:3}
 export const roads=features.filter(f=>roadWidths[f.tags.highway]&&f.points.length>=2).map(f=>({
   id:f.id,points:f.points,name:f.tags.name||'',kind:f.tags.highway,

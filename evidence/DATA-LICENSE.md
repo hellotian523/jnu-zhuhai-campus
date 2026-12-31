@@ -17,6 +17,9 @@ z = (22.253000 − 纬度) × 110734
 # 仅重新裁切 OSM 时需要 Python 的 shapely
 python tools/geo.py .research/bbox.osm
 python tools/elevation.py .research/N22E113.hgt.gz
+python tools/paving.py
 ```
+
+[道路铺装](paving.json) 由 src/campus.js 中的道路、水系和建筑轮廓生成，属于同一 ODbL 派生数据库。偏移宽度、路缘、铺装面和图上缺失的入口短接线均为建模估计。重算需要 Shapely 2 和 Node.js 24。
 
 学校和第三方的照片、地图图像、视频仍归原权利人。项目只索引出处，不包含这些图片、片段、街景或地图瓦片。

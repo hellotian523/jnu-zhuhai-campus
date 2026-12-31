@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {buildWorld} from '../src/world.js'
+import {visibleFrom} from '../src/navigation.js'
 import {byId,places,water,bridge,features} from '../src/campus.js'
 import {sources} from '../src/sources.js'
 import {dist,interp,xy,pointIn} from '../src/geo.js'
@@ -31,12 +32,17 @@ scene.traverse(o=>{
 })
 for(const p of places){
   check(!world.blocked(...p.entry),'入口遮挡 '+p.id)
+  check(!world.blocked(...p.stop),'导航落点遮挡 '+p.id)
+  if(p.entry!==p.stop)check(world.clear(p.stop,p.entry),'落点到门前不通 '+p.id)
   check(p.sources.every(k=>sources.some(t=>t.id===k)),'来源 '+p.id)
   check(p.description&&p.note&&p.facade&&p.levels&&p.interior&&p.confidence,'缺字段 '+p.id)
   if(p.group!=='site')check(ids.has(p.id),'缺少可点击网格 '+p.id)
 }
 assert.equal(world.blocked(-387.4,38.31),false)
 assert(world.clear([-387.4,38.31],xy(-303,162)),'正门直入')
+assert(!visibleFrom(xy(-161,221),2,xy(-161,313),14,'researchN'))
+assert(visibleFrom(xy(-161,221),72,xy(-161,313),67,'researchN'))
+assert(visibleFrom(byId.dorm1.stop,1.64,byId.dorm1.entry,4,'dorm1'))
 for(const id of ['admin','labA','labB','labC','teaching','gym','canteen','center']){
   const p=byId[id],pt=[p.x,p.z]
   check(world.blocked(...pt)||!world.clear(p.entry,pt),'楼体穿行 '+id)
@@ -83,6 +89,7 @@ for(const id of visits){
   walk(prev,byId[id].entry,id);prev=byId[id].entry
 }
 for(const p of places)if(p.id!=='gate')walk(byId.gate.entry,p.entry,'西门到'+p.id)
+for(const p of places)if(p.entry!==p.stop)walk(byId.gate.entry,p.stop,'西门到门前 '+p.id)
 for(const q of [[130.8,90],[142,79],[146,74.6],[128.2,35]])walk(byId.library.entry,xy(...q),'图书馆 '+q)
 const ray=new T.Raycaster()
 for(const id of ['labA','library','gym','admin','teaching','industryN']){
