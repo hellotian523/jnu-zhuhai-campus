@@ -5,6 +5,7 @@ import {buildLakeside} from './lakeside.js'
 import {buildSports} from './sports.js'
 import {buildExtension} from './extension.js'
 import {plantPlan} from './landscape.js'
+import {gardens} from './gardens.js'
 import {label} from './art.js'
 import {createWorld,navigatorFor} from './navigation.js'
 import {features,mainPlaces,blockPlaces,extensionPlaces} from './campus.js'
@@ -17,6 +18,7 @@ export function buildWorld(scene=new T.Scene()){
   buildExtension({...ctx,places:extensionPlaces})
   buildLakeside(ctx)
   buildSports(ctx)
+  gardens(ctx)
   const plan=plantPlan(world)
   return {world,plan,scene,route:navigatorFor(world)}
 }

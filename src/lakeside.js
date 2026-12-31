@@ -3,7 +3,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js'
 import {lake,basin,bridge,pier,byId} from './campus.js'
 import {model,rectangle} from './arch-model.js'
 import {canvasTexture,nightValue} from './art.js'
-import {yaw,rect,dist,interp,xy} from './geo.js'
+import {yaw,rect,dist,interp,xy,rng,segmentSq,pointIn} from './geo.js'
 import {archLevel,deck} from './navigation.js'
 
 export function lakeWater(scene) {
@@ -48,8 +48,7 @@ export function lakeWater(scene) {
   }})
   water.userData.placeId='lake'
   water.rotation.x=-Math.PI/2
-  water.position.y=-.023
-  water.material.polygonOffset=true;water.material.polygonOffsetFactor=-1;water.material.polygonOffsetUnits=-2
+  water.position.y=-.91
   water.material.uniforms.night=nightValue
   const render=water.onBeforeRender
   let previous=-Infinity
@@ -60,7 +59,7 @@ export function lakeWater(scene) {
     if(canMirror&&t-previous>32){previous=t;render.call(this,renderer,sc,camera)}
   }
   scene.add(water)
-  return t=>{water.material.uniforms.time.value=t}
+  return {mesh:water,update(t){water.material.uniforms.time.value=t}}
 }
 const ivory='#f7f5e9', trim='#cacac0', steel='#748c96'
 function rail(m,a,b,y0,y1,stone=false,collision=true){
@@ -81,7 +80,11 @@ function rail(m,a,b,y0,y1,stone=false,collision=true){
 }
 function pavilion(ctx){
   const m=model(ctx,'pavilion',[40,236])
-  m.box(0,-.22,0,12.3,.36,12.2,'#b1a58e')
+  m.box(0,-.24,0,12.3,.38,12.2,'#b1a58e')
+  for(const x of [-5.4,0,5.4])for(const z of [-5.4,0,5.4]){
+    m.post(x,-1.24,z,.234,1.02,'#6d695f')
+    m.post(x,-.53,z,.36,.36,'#817c70')
+  }
   for(const s of [-1,1]){
     rail(m,[-6,s*5.94],[6,s*5.94],.14,.14,true)
     rail(m,[6,s*5.94],[6,s*1.88],.14,.14,true)
@@ -118,6 +121,8 @@ function pavilion(ctx){
     const a=pier[i-1],b=pier[i],angle=Math.atan2(b[1]-a[1],b[0]-a[0])
     const [x,z]=interp(a,b,.5)
     path.box(x,-.15,z,dist(a,b)+.15,.29,3.22,'#c4beb0',angle)
+    if(pointIn(lake,...a))for(const k of [-1,1])
+      path.post(a[0]-Math.sin(angle)*k,-1.34,a[1]+Math.cos(angle)*k,.17,1.2,'#6d7067')
     path.post(...[a[0],-.16,a[1]],1.6,.30,'#c4beb0')
     for(const k of [-1,1]){
       const side=q=>[q[0]-k*1.51*Math.sin(angle),q[1]+k*1.51*Math.cos(angle)]
@@ -140,8 +145,42 @@ function causeway(ctx){
     const v=(t,y,s)=>{const [x,z]=strip(t,s);return [x,y,z]}
     m.face(v(l,ya,-2.1),v(l,ya,2.1),v(r,yb,2.1),v(r,yb,-2.1),'#c8bba4')
     for(const sign of [-1,1]){
-      m.face(v(l,ya,2.1*sign),v(l,ya-.57,2.1*sign),v(r,yb-.57,2.1*sign),v(r,yb,2.1*sign),trim)
+      const soffit=t=>-1.19+2.23*Math.sqrt(Math.max(0,1-((t-.5)/.177)**2))
+      const al=soffit(l),ar=soffit(r)
+      m.face(v(l,ya,2.1*sign),v(l,al,2.1*sign),v(r,ar,2.1*sign),v(r,yb,2.1*sign),'#948e80')
+      m.face(v(l,al,2.13*sign),v(l,al+.195,2.13*sign),v(r,ar+.195,2.13*sign),v(r,ar,2.13*sign),ivory)
+      if(sign===1)m.face(v(l,al,-2.1),v(l,al,2.1),v(r,ar,2.1),v(r,ar,-2.1),'#747165')
       rail(m,strip(l,sign*2.05),strip(r,sign*2.05),ya,yb,false)
+    }
+  }
+  m.finish()
+}
+function embankment(ctx){
+  const m=model(ctx,'',[0,0],-yaw),random=rng(9234)
+  const nearSpan=([x,z])=>segmentSq(...bridge,x,z)<10||pier.slice(1).some((p,i)=>segmentSq(pier[i],p,x,z)<6)
+  for(const shore of [lake,basin])for(let i=0;i<shore.length;i++){
+    const a=shore[i],b=shore[(i+1)%shore.length],l=dist(a,b)
+    const angle=Math.atan2(b[1]-a[1],b[0]-a[0])
+    const [x,z]=interp(a,b,.5)
+    m.box(x,-1.28,z,l+.11,1.26,.23,'#696755',angle)
+    const n=Math.ceil(l/1.24)
+    for(let j=0;j<n;j++){
+      const [u,v]=interp(a,b,(j+.5)/n)
+      const col=['#958d7e','#978e7c','#8c8071','#a49882'][Math.floor(random()*4)]
+      m.box(u,-.18,v,l/n-.012,.267,.36,col,angle)
+      for(let r=0;r<3;r++){
+        const [p,q]=interp(a,b,(j+(r%2?.26:.5))/n)
+        m.box(p,-.43-r*.249,q,l/n-.023,.236,.286,['#716b5c','#9d9585','#7f7a6a','#746d5f'][Math.floor(random()*4)],angle)
+      }
+    }
+    if(shore!==lake||i<11||i>57)continue
+    const count=Math.max(1,Math.round(l/3.2))
+    for(let j=0;j<count;j++){
+      const p=interp(a,b,j/count)
+      if(nearSpan(p)||dist(p,byId.lake.entry)<2.4)continue
+      m.post(p[0],0,p[1],.088,.72,'#d6d6cb')
+      m.post(p[0],.67,p[1],.101,.083,'#e4e4db')
+      m.solid(rect(...p,.165,.165))
     }
   }
   m.finish()
@@ -206,5 +245,5 @@ function signs(ctx) {
   m.finish()
 }
 export function buildLakeside(ctx){
-  pavilion(ctx);causeway(ctx);clockTower(ctx);signs(ctx)
+  pavilion(ctx);causeway(ctx);embankment(ctx);clockTower(ctx);signs(ctx)
 }

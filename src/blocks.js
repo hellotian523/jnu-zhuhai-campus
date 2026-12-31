@@ -2,6 +2,7 @@ import {model, rectangle as rect} from './arch-model.js'
 import {campusPoint} from './block-data.js'
 import {buildLibrary} from './block-library.js'
 import {buildGym} from './block-gym.js'
+import {rng} from './geo.js'
 
 const ivory = '#f5f2e9', plaster = '#e7e5dc', trim = '#bcc7c2'
 
@@ -16,6 +17,7 @@ function entrance(ctx,m,title,x,z,w,base=.16) {
   m.box(x,0,z+.9,w+2,base,1.84,'#b9aba0')
   m.surface(rect(x-w/2-1,z,x+w/2+1,z+1.82),base)
   m.box(x,base,z+.22,w,3,.35,'#2d535f')
+  m.windows([x-w/2,z+.39],[x+w/2,z+.39],base,2.8,'glass',2,1,.016)
   for(let i=-2;i<=2;i++)m.box(x+w*i/4,base,z+.43,.065,2.72,.09,trim)
   m.box(x,base+2.32,z+.43,w,.09,.1,trim)
   for (const a of [-1,1]) m.box(x+a*.18,base+.74,z+.55,.047,.6,.08,'#efd293')
@@ -27,6 +29,7 @@ function entrance(ctx,m,title,x,z,w,base=.16) {
 
 function dormitory(ctx,p) {
   const reverse = p.id==='dorm2' || p.id==='dorm4'
+  const rand=rng(44+97*Number(p.id.slice(4)))
   const m = model(ctx,p.id,[p.x,p.z],reverse ? Math.PI : 0)
   const a = p.poly.map(m.local), b = p.holes[0].map(m.local)
   const high = 19.2
@@ -43,7 +46,7 @@ function dormitory(ctx,p) {
     m.windows(end,start,.16,high-.21,'rail',Math.round(width/3.7),6)
   }
   for(const side of [1,-1]) {
-    const z = side>0 ? a[3][1] : a[6][1]
+    const z = side>0 ? Math.max(a[2][1],a[3][1]) : Math.min(a[6][1],a[7][1])
     const x = (a[3][0]+a[2][0])/2
     const width = a[2][0]-a[3][0], bay = width/13
     const line = d => z+side*d
@@ -56,8 +59,7 @@ function dormitory(ctx,p) {
     for(let k=0;k<6;k++) {
       const y=k*3.2
       m.box(x,y,line(.76),width+.3,.19,1.69,k===2||k===3?'#a1d6bc':ivory)
-      m.box(x,y+.22,line(1.41),width,.83,.11,'#839f99')
-      for(let j=0;j<=3;j++)m.box(x,y+.37+j*.245,line(1.52),width,.05,.065,'#e1e3d6')
+      for(let j=0;j<=3;j++)m.box(x,y+.37+j*.245,line(1.52),width,.05,.065,'#b3b6b0')
       for(let i=0;i<13;i++) {
         const xx=x-width/2+bay*(i+.5)
         m.box(xx+.92,y+.17,line(1.52),1.59,.99,.17,(k===2||k===3)?'#afd6c6':ivory)
@@ -65,9 +67,14 @@ function dormitory(ctx,p) {
           m.box(xx+1.43,y+1.87,line(.32),.78,.57,.46,'#d4d6cb')
           m.box(xx+1.43,y+1.97,line(.57),.66,.37,.03,'#809496')
         }
-        if ((i+2*k+Number(p.id.slice(4)))%4===1) {
-          m.box(xx-.72,y+2.52,line(.88),1.61,.035,.04,trim)
-          m.box(xx-.75,y+1.57,line(.89),.57,.95,.05,['#b7cada','#a8bfb4','#dad5c5'][i%3])
+        if (rand()>.4) {
+          m.box(xx-.58,y+2.61,line(.98),2.25,.035,.04,trim)
+          const count=2+Math.floor(rand()*4)
+          for(let n=0;n<count;n++){
+            const hue=['#b7cada','#2d3748','#dad5c5','#813e49','#7b6551','#f4f3eb','#213548','#667a87'][Math.floor(rand()*8)]
+            const x=xx-1.5+n*.374,h=.62+rand()*.58
+            m.box(x,y+2.55-h,line(1.02+rand()*.12),.26+rand()*.17,h,.092,hue,(rand()-.5)*.51)
+          }
         }
       }
     }
@@ -82,11 +89,16 @@ function dormitory(ctx,p) {
   const front = (a[4][0]+a[5][0])/2
   for(const sign of [-1,1]) {
     m.box(front-.12,0,1.08+sign*5.51,.88,high+1.26,.58,ivory)
-    m.box(front+1.48,0,1.08+sign*11.8,.27,high+.65,10.3,'#82bba9',-.28*sign)
+    m.box(front+1.48,0,1.08+sign*11.8,.27,high+.65,10.3,'#84c7ae',-.28*sign)
+    for(const y of [3.14,6.34,9.54,12.74,15.94,19.14]){
+      m.box(front+1.48,y,1.08+sign*11.8,.315,.081,10.4,'#c1d7cd',-.28*sign)
+    }
   }
   m.box(front-.08,high-.16,1.08,2,.82,13.1,ivory)
   m.box(front-.22,high+1.02,1.08,2.8,.28,13.9,ivory)
   m.box(front-.47,.1,1.08,.54,3.06,5.5,'#305562')
+  m.windows([front-.74,-1.6],[front-.74,3.76],.15,2.65,'glass',2,1,.016)
+  for(const side of [-1,1])m.box(front-.92,.85,1.08+side*.19,.066,.85,.059,'#c5b596')
   for(let k=-2;k<=2;k++)m.box(front-.77,.1,1.08+1.34*k,.09,2.7,.065,trim)
   m.box(front-1.2,3.03,1.08,2.7,.31,7.4,ivory)
   m.box(front-2.45,2.86,1.08,.24,.76,7.5,'#23554d')

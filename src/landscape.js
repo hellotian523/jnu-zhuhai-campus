@@ -32,16 +32,23 @@ export function plantPlan(world) {
     })
   }
   for(const dir of [-1,1]){
-    for(const [u,d,size] of [[-326,21,dir<0?2.1:1.5],[-318,24,1.68],[-330,26,1.34],[-328,18.96,.74],[-320,19.8,.88],[-330,23,.83],[-317,29,1.54]]){
+    for(const [u,d,size] of [[-326,19.7,dir<0?2.05:1.49],[-318,24,1.68],[-330,26,1.34],[-328,18.96,.74],[-320,19.8,.88],[-330,23,.83],[-317,29,1.54]]){
       const pos=xy(u,161.6+dir*d)
       if(open(...pos,.8))plant(size<.86?'shrub':'canopy',...pos,size,2)
     }
     row(xy(-314.5,162+dir*8.5),xy(-48,164+dir*8.5),10.4,'palm',1.17)
     row(xy(-321,162+dir*16.5),xy(-241,162+dir*16.5),8.5,'canopy',1.21)
-    for(const u of [-184,-152])row(xy(u,176),xy(u,220),10.5,'palm',1.13)
+    for(const u of [-184,-148])row(xy(u,176),xy(u,218),10.5,'palm',1.13)
     row(xy(-44+dir*7,-264),xy(-38+dir*7,139),12,'canopy',.96)
     row(xy(138+dir*7,-253),xy(138+dir*7,-10),11,'canopy',1.04)
     row(xy(60+dir*31,55),xy(60+dir*31,126),11,'palm',.99)
+  }
+  for(const [u,v,h] of [[-326,145.8,1.7],[-325,177.6,1.22],[-326.6,135,1.82],[-329,190,1.2]]){
+    const p=xy(u,v)
+    if(open(...p,.56))plant('canopy',...p,h,1.1)
+  }
+  for(const [u,v] of [[61,-168],[72,-164],[84,-165],[94,-167],[59.8,77],[89.6,77],[59.8,91],[89.6,91],[-1,115],[26,115],[111,115],[150,115]]){
+    plant('palm',...xy(u,v),.73+random()*.16,2.3)
   }
   for(const f of features)if(f.tags.natural==='tree_row'&&!['w1243376543','w1241617320'].includes(f.id))
     for(let i=1;i<f.points.length;i++)row(f.points[i-1],f.points[i],9.6,f.id.startsWith('w124161731')?'palm':'canopy',.89)

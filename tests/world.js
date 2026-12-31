@@ -92,6 +92,13 @@ for(const p of places)if(p.id!=='gate')walk(byId.gate.entry,p.entry,'西门到'+
 for(const p of places)if(p.entry!==p.stop)walk(byId.gate.entry,p.stop,'西门到门前 '+p.id)
 for(const q of [[130.8,90],[142,79],[146,74.6],[128.2,35]])walk(byId.library.entry,xy(...q),'图书馆 '+q)
 const ray=new T.Raycaster()
+for(const [id,u,v,width] of [['labB',52.6,72.54,12.3],['library',103.86,74.48,11.74]]){
+  for(const side of [-1,1])assert(world.blocked(...xy(u+side*width*.49,v+.26)),id+' 连廊立柱')
+  const [x,z]=xy(u,v+4),[dx,dz]=xy(0,-1)
+  ray.set(new T.Vector3(x,10,z),new T.Vector3(dx,0,dz))
+  const hit=ray.intersectObjects(scene.children,true)[0]
+  assert.equal(hit.object.parent.userData.placeId,id,'连廊点选归属')
+}
 for(const id of ['labA','library','gym','admin','teaching','industryN']){
   const p=byId[id], [x,z]=p.entry, h=world.height(x,z)
   ray.set(new T.Vector3(x,h+.32,z),new T.Vector3(0,-1,0))

@@ -15,11 +15,20 @@ assert(report.complete&&report.route.length===7&&report.distance>1000)
 assert(report.route.every(row=>row.labels.includes(places.find(p=>p.id===row.id).name)))
 assert(!report.errors.length&&!report.requests.length)
 assert.equal(report.sha256,sha)
+for(const [folder,name] of [['interiors','interiors'],['views','report']]){
+  const base=src+'/'+folder+'/'
+  const record=JSON.parse(readFileSync(base+name+'.json','utf8'))
+  assert.equal(record.sha256,sha)
+  assert(record.complete&&!record.errors.length&&!record.requests.length)
+  assert(record.photos.length>10)
+  for(const photo of record.photos)assert(existsSync(base+(photo.name||photo)+'.jpg'))
+  if(folder==='interiors')assert(record.legs.length>=41&&record.metres>500)
+}
 execFileSync(process.execPath,['tools/build.js',file],{stdio:'inherit'})
 const getCurrent=()=>hash(readFileSync('index.html'))
 const old=hash(execFileSync('git',['show','HEAD:index.html'],{maxBuffer:8*1024*1024}))
 assert.equal(getCurrent(),old,'uncommitted change to index.html')
-for(const folder of ['walk','views']){
+for(const folder of ['walk','views','interiors']){
   mkdirSync(dir+'/'+folder,{recursive:true})
   for(const f of readdirSync(src+'/'+folder)){
     if(!/^[a-z0-9-]+\.(jpg|png|json)$/i.test(f))continue

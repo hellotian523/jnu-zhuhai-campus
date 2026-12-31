@@ -2,7 +2,7 @@
 
 从前山路西门出发，沿求知路看日月湖，穿过教学实验区，走到学生生活区和体育场馆。独立制作的校园外观模拟，供浏览与对照，校内通行、开放时间与实际找路请以校方信息为准。
 
-![西门](preview/v2/views/home.jpg)
+![隔湖望向教学实验楼和图书馆](preview/v3/views/waterfront.jpg)
 
 ## 离线打开
 
@@ -23,9 +23,9 @@
 
 42 个可搜索地点。29 条楼宇、分区和长廊记录，另有西门与 12 个室外地点，其中包括北门、钟楼、日月湖和操场。教学实验楼分翼、科技园塔座分开记录，不能直接当作独立楼栋数。图书馆开放部分一层，教学楼可步入门廊。门窗节奏、部分高度、植被位置与道路宽度按证据估算，未知房间未布置。
 
-[校区北向底图](evidence/map.png) · [地点与地理数据](evidence/) · [实走报告](preview/v2/README.md) · [交接记录](HANDOFF.md)
+[校区北向底图](evidence/map.png) · [地点与地理数据](evidence/) · [实走报告](preview/v3/README.md) · [交接记录](HANDOFF.md)
 
-![隔湖看教学区](preview/v2/views/lake.jpg)
+![西门出发](preview/v3/views/home.jpg)
 
 ## 构建与验证
 
@@ -39,6 +39,7 @@ npm run build -- candidate-local.html
 npm run check
 node tests/walk.js candidate-local.html .work/walk
 node tests/views.js candidate-local.html .work/views
+node tests/interiors.js candidate-local.html .work/interiors
 ```
 
 构建默认输出 index.html。为保护已有文件，内容不同时拒绝覆盖，请用新文件名验证。重建已有相同成品会校验 SHA-256。浏览器检查使用本地 file URL 和 #verify，仅在该模式下提供脚本控制。

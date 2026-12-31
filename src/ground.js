@@ -1,7 +1,7 @@
 import * as T from 'three'
 import elevation from '../evidence/elevation.json' with {type:'json'}
 import {areas,features,water,places} from './campus.js'
-import {clamp,lerp,rng,yaw,pointIn,segmentSq} from './geo.js'
+import {clamp,lerp,rng,yaw,pointIn,segmentSq,touches} from './geo.js'
 import {canvasTexture,plane} from './art.js'
 import {surfaceNoise,paving} from './paving.js'
 
@@ -30,7 +30,8 @@ export function terrain(scene){
   }
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
     const x=coord(i),z=coord(j),y=hill(x,z)
-    pos.push(x,y-.31,z)
+    const shore=x>-110&&x<180&&z>116&&z<400&&water.slice(0,2).some(p=>touches(p,x,z,10))
+    pos.push(x,shore?-2.5:y-.31,z)
     color.copy(dark).lerp(light,clamp(.19+y*.001+.12*Math.sin(z*.049+x*.017)+rand()*.28,0,1))
     if(y<1.5)color.lerp(light,.52)
     colors.push(color.r,color.g,color.b)
@@ -121,7 +122,13 @@ export function ground(scene,plants,lights){
     for(const [x,z] of lights)ao(c,x,z,1.3,1.3,'#32302583')
   })
   paving(scene)
-  const ground=plane(scene,base,-72,120,1024,1024,-.077)
+  const ground=plane(scene,base,-72,120,1024,1024,-.004)
+  const patch=new T.Shape([[-512,-512],[512,-512],[512,512],[-512,512]].map(p=>new T.Vector2(...p)))
+  for(const lake of water.slice(0,2))patch.holes.push(new T.Path(lake.map(([x,z])=>new T.Vector2(x+72,120-z))))
+  ground.geometry.dispose()
+  ground.geometry=new T.ShapeGeometry(patch)
+  const uv=ground.geometry.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/1024+.5,uv.getY(i)/1024+.5)
   ground.material.onBeforeCompile=shader=>{
     shader.uniforms.grit={value:surfaceNoise()}
     shader.fragmentShader='uniform sampler2D grit;\n'+shader.fragmentShader.replace('#include <map_fragment>',`

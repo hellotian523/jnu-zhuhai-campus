@@ -45,13 +45,17 @@ export function administration(ctx,place) {
   ])
   const outline=arc(15,12.1)
   solid(outline)
-  slab(outline,0,8.4,'#abaea9')
+  slab(outline,0,8.4,'#a1a7a8')
   slab(arc(15.86,12.92),8.24,.47,'#757f7e','#d5d4ce')
   slab(arc(15.93,12.98),8.63,.14,'#e6e4d9')
   for (let i=0;i<20;i++) {
     const a=outline[i], b=outline[i+1]
     windows(a,b,.57,3.35,'aqua',1,1,.08)
-    windows(a,b,4.25,1.71,'blue',1,.5,.08)
+    windows(a,b,4.32,1.72,'blue',1,.5,.08)
+    const u=(a[0]+b[0])*.5,v=(a[1]+b[1])*.5
+    const width=Math.hypot(b[0]-a[0],b[1]-a[1]),angle=Math.atan2(b[1]-a[1],b[0]-a[0])
+    for(const h of [.49,4.08,6.13,7.06,8.02])box(u,h,v,width+.015,.044,.078,'#717a7d',angle)
+    post(a[0],0,a[1],.062,8.26,'#838c90')
     if (i%2===0) {
       post(...[a[0],0,a[1],.34,8.45,base])
       post(a[0],.44,a[1],.42,.28,trim)
@@ -69,10 +73,11 @@ export function administration(ctx,place) {
     solid(rectangle(u-.3,222.55,u+.3,223.15))
     box(x+sign*4.11,.57,224.86,.68,3.62,.87,'#c0c1b9')
   }
-  for (let i=-3;i<=3;i++) box(x+i*1.24,.6,224.78,.071,3.38,.105,'#dbdfda')
+  windows([x+3.78,224.48],[x-3.78,224.48],.61,3.45,'glass',3,1)
+  for (let i=-3;i<=3;i++) box(x+i*1.24,.6,224.36,.071,3.38,.105,'#dbdfda')
   for (let i=-1;i<=1;i++) {
-    box(x+2.48*i,1.59,224.632,.27,.09,.13,'#a4987a')
+    for(const k of [-1,1])box(x+2.48*i+.13*k,1.38,224.22,.052,.75,.073,'#b4a587')
   }
-  box(x,3.42,224.76,7.52,.087,.131,'#d1d9d9')
+  box(x,3.42,224.33,7.52,.087,.131,'#d1d9d9')
   finish()
 }

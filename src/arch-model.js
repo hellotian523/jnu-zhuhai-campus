@@ -1,11 +1,12 @@
 import * as THREE from 'three'
+import {finishMaterial} from './finishes.js'
 
 const azimuth = 18.85 * Math.PI / 180
 const cube = new THREE.BoxGeometry()
 const round = new THREE.CylinderGeometry(1, 1, 1, 16)
 const up = new THREE.Vector3(0, 1, 0)
-const trim = new THREE.MeshLambertMaterial()
-const exterior = new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide})
+const trim = finishMaterial(new THREE.MeshLambertMaterial())
+const exterior = finishMaterial(new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide}))
 const facades = new Map()
 
 // One repeat covers four bays on four levels. All glazing and shadows are drawn locally.
@@ -19,7 +20,7 @@ function facadeMaterial(style) {
     g.fillStyle = color
     g.fillRect(x, y, w, h)
   }
-  const curtain = style === 'blue' || style === 'aqua'
+  const curtain = style === 'blue' || style === 'aqua' || style === 'glass'
   const deep = style === 'blue'
   for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
     const seed = (row * 23 + col * 13 + row * col) % 11
@@ -28,12 +29,12 @@ function facadeMaterial(style) {
     const h = curtain ? 256 : style === 'rail' ? 138 : 157
     const x = (256 - w) / 2, y = curtain ? 0 : 36
     if (!curtain) {
-      rect('#e8e7e0', 0, 0, 256, 256)
+      rect('#efefeb', 0, 0, 256, 256)
       const shadow = g.createLinearGradient(0,0,0,50)
       shadow.addColorStop(0, '#00081740')
       shadow.addColorStop(1, '#10263700')
       rect(shadow, 0, 0, 256, 50)
-      rect('#a1acaf', x-6, y-6, w+12, h+11)
+      rect('#b2b9b9', x-6, y-6, w+12, h+11)
       rect('#425267', x-3, y-3, w+6, h+5)
       rect('#a2a29b', x-10, y+h+7, w+20, 7)
       rect('#fcf9ed', x-9, y+h+3, w+18, 6)
@@ -48,7 +49,7 @@ function facadeMaterial(style) {
       rect('#b9b7ae99',x,y,w,h * (.28 + seed*.046))
       for (let j = 0; j < 10; j++) rect('#52555a40',x,y+j*4,w,1.5)
     }
-    const frame = curtain ? (deep ? '#7d9bad' : '#bad3d3') : '#d4d8d4'
+    const frame = curtain ? (deep ? '#486786' : '#82a7ac') : '#d4d8d4'
     const count = curtain ? 2 : style === 'office' ? 3 : 5
     for (let i = 0; i <= count; i++) {
       const left = x + w*i/count
@@ -60,7 +61,11 @@ function facadeMaterial(style) {
     rect(frame,x,split,w,3.5)
     if (curtain) {
       rect(frame,0,0,256,2.5)
-      if (seed === 9 || seed === 0) rect('#092c48bb',5,93,119,38)
+      if (deep&&(seed === 9 || seed === 0)) {
+        rect('#172b3d',5,93,119,38)
+        rect('#314b58',5,93,119,22)
+        rect('#718d95',5,114,119,2)
+      }
     } else if (style === 'rail') {
       for (let i = 0; i < 6; i++) {
         rect('#34414d90',x,split+16*i,w,7)
@@ -72,7 +77,7 @@ function facadeMaterial(style) {
   map.colorSpace = THREE.SRGBColorSpace
   map.wrapS = map.wrapT = THREE.RepeatWrapping
   map.anisotropy = 4
-  const material = new THREE.MeshLambertMaterial({map, side: THREE.DoubleSide})
+  const material = finishMaterial(new THREE.MeshLambertMaterial({map, side: THREE.DoubleSide}),style)
   facades.set(style,material)
   return material
 }
@@ -137,10 +142,36 @@ export function model(ctx, id, origin = [0,0], angle = 0) {
     }
   }
   function windows(a,b,base,h,style,bays,levels,offset=.055) {
-    const dx = b[0]-a[0], dz = b[1]-a[1], k = offset / Math.hypot(dx,dz)
+    const dx = b[0]-a[0], dz = b[1]-a[1], length=Math.hypot(dx,dz), k = offset / length
     const point = ([x,z],y) => [x-dz*k,y,z+dx*k]
     face(point(a,base),point(b,base),point(b,base+h),point(a,base+h),
       style==='aqua' ? '#548996' : style==='blue' ? '#376a89' : '#889fa3',style,bays/4,levels/4)
+    if(length<2.5||!bays||levels<1||style==='glass')return
+    const angle=Math.atan2(dz,dx),w=length/bays,d=h/levels
+    function profile(t,y,width,height,depth,paint,extra=0) {
+      const f=k+Math.sign(k)*(depth*.42+extra)/length
+      box(a[0]+dx*t-dz*f,y,a[1]+dz*t+dx*f,width,height,depth,paint,angle)
+    }
+    if(style==='blue'||style==='aqua'){
+      const strip=style==='blue'?'#446885':'#91abad'
+      for(let i=0;i<=bays*2;i++)profile(i/(bays*2),base,.052,h,.073,strip)
+      for(let i=0;i<=levels*2;i++)profile(.5,base+d*i*.5-.025,length,.05,.062,strip)
+    }else if(d>=2.5&&w>2.2){
+      const ww=w*(style==='office'?.644:.895),rim=style==='rail'?.54:.614
+      const paint='#e7e7df'
+      for(let j=0;j<levels;j++){
+        const y=base+d*(j+1-.14-rim)
+        for(let i=0;i<bays;i++){
+          const t=(i+.5)/bays
+          profile(t,y-.121,ww+.26,.124,.246,paint)
+          profile(t,y+d*rim,ww+.17,.102,.165,paint)
+          if(j>=3||id.startsWith('dorm'))continue
+          for(const s of [-1,1])profile(t+s*(ww*.5+.043)/length,y,.096,d*rim,.151,'#e1e3df')
+          if(style==='rail')for(let k=0;k<4;k++)
+            profile(t,y+d*rim*(.25+k*.147),ww+.075,.049,.082,'#bbc5c7',.138)
+        }
+      }
+    }
   }
   function sides(poly,levels,style,storey=4,exclude=[],bay=4.1) {
     const reverse = !THREE.ShapeUtils.isClockWise(poly.map(([x,z]) => new THREE.Vector2(x,z)))

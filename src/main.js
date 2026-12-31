@@ -3,6 +3,7 @@ import {buildWorld} from './world.js'
 import {visibleFrom} from './navigation.js'
 import {daylight} from './art.js'
 import {optics} from './optics.js'
+import {reflectionProbe} from './finishes.js'
 import {lakeWater} from './lakeside.js'
 import {terrain,ground,hill} from './ground.js'
 import {vegetation} from './landscape.js'
@@ -83,6 +84,7 @@ async function run(){
   const applyLight=daylight(scene,renderer)
   const composite=optics(renderer,scene,camera,matchMedia('(pointer:coarse)').matches)
   const trees=vegetation({scene,solid:world.solid,surface:world.surface},plan)
+  const reflect=reflectionProbe(renderer,scene,water.mesh,camera,matchMedia('(pointer:coarse)').matches)
   const ribbon=routeRibbon(world,scene)
   const raycaster=new T.Raycaster()
   const pickable=scene.children.filter(g=>g.userData.placeId!==undefined)
@@ -236,7 +238,8 @@ async function run(){
     camera.rotation.set(actor.pitch,-actor.yaw,0)
     camera.updateMatrixWorld()
     applyLight(camera,actor.night,force)
-    trees(camera);water(now*.001)
+    trees(camera);water.update(now*.001)
+    reflect(force,actor.y<6&&pointIn(byId.library.poly,x,z))
     const labels=[]
     let nearby=null,nearest=actor.flight?120:65
     for(const p of places){

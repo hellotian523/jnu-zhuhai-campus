@@ -1,14 +1,16 @@
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {xy} from '../src/geo.js'
 const [file='index.html',out='.work/views',...only]=process.argv.slice(2)
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true})
 const page=await browser.newPage({viewport:{width:1366,height:820},offline:true})
-const errors=[]
+const errors=[],requests=[]
+page.on('request',r=>{if(!r.url().startsWith('file:'))requests.push(r.url())})
 page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text());if(msg.type()==='error'||msg.type()==='warning')console.log(msg.type(),msg.text().slice(0,1500))})
 page.on('pageerror',err=>{errors.push(String(err));console.log(String(err))})
 try{
@@ -25,6 +27,13 @@ try{
     admin:[xy(-166.5,169),1.78,xy(-161,238),11.5],
     aerial:[[-235,486],325,[6,-17],0],
     lake:[[-4,291],3.25,[61,60],9],
+    waterfront:[xy(75.44,236),2.16,xy(75.44,62),13.1],
+    vestibule:[xy(75.44,51),1.65,xy(75.44,35),2.36],
+    arches:[xy(56.5,123),2.14,xy(34,59),14.7],
+    residence:[xy(132,-61.6),1.7,xy(172,-34),8.9],
+    dormWing:[xy(172,-61.6),1.7,xy(185,-34),7.1],
+    entryCourt:[xy(-201,166),1.78,xy(-153,234),11.25],
+    shore:[xy(26,144),1.79,xy(90,278),1.6],
     library:[xy(131,143),1.8,xy(131,102),9.4],
     teaching:[xy(75,113),1.74,xy(75,39),13],
     labs:[[-26,142],2.1,[-20,71],10],
@@ -51,4 +60,9 @@ try{
   await page.screenshot({path:out+'/overview.jpg',quality:95})
   writeFileSync(out+'/cameras.json',JSON.stringify(cameras,null,2))
   assert.equal(errors.length,0)
+  assert.deepEqual(requests,[])
+  const report={sha256:createHash('sha256').update(readFileSync(file)).digest('hex'),errors,requests,
+    loadMs:await page.evaluate(()=>Math.round(survey.ready)),complete:!only.length,
+    photos:['home',...(only.length?only:Object.keys(cameras)),'overview']}
+  writeFileSync(out+'/report.json',JSON.stringify(report,null,2)+'\n')
 }finally{await browser.close()}
