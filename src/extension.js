@@ -78,7 +78,7 @@ function portal(ctx,m,place,park) {
   const hotel=place.id==='hotel', school=place.id==='school'
   const w=hotel?13:park||school?10:7
   const lift=park?.6:.15, top=school?6.8:hotel?5.5:4.35
-  const col=park?slate:school?'#ba916c':stone
+  const col=park||place.id==='biomed'?slate:school?'#ba916c':stone
   const door=park?6:4.4
   m.box(0,0,.16,w,top,.21,slate)
   m.box(0,lift,.3,door,top-lift-.66,.1,glass)
@@ -88,7 +88,7 @@ function portal(ctx,m,place,park) {
     m.box(side*.21,lift+.86,.48,.055,.59,.12,'#dac48f')
   }
   m.box(0,lift+2.75,.4,door,.11,.12,frame)
-  m.box(0,top,.9,w+.6,.22,2.3,park?glass:col)
+  m.box(0,top,.9,w+.6,.22,2.3,park||place.id==='biomed'?glass:col)
   for(let i=-3;i<=3;i++) m.box(i*w/6,top+.13,.97,.085,.16,2.1,slate)
   if(school) {
     for(let k=0;k<13;k++) m.box(-4.75+k*.145,0,.51,.1,top,.32,'#c9a37d')
@@ -114,7 +114,7 @@ export function buildExtension(ctx) {
     const {id,poly,height}=place
     const industry=id.startsWith('industry'),research=id.startsWith('research')
     const kind=industry?'industry':research?'research':id
-    const floors={industry:15,research:14,hotel:12,gallery:2,conference:3,science:5,school:5,nursery:3}[kind]
+    const floors={industry:15,research:20,biomed:5,hotel:12,gallery:2,conference:3,science:5,school:5,nursery:3}[kind]
     const wing=id==='hotel'?feature('w954223726'):null
     const m=atDoor(ctx,place,wing||poly)
     shell(m,poly,height,floors,kind)

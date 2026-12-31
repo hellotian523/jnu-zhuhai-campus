@@ -43,7 +43,7 @@ assert(world.clear([-387.4,38.31],xy(-303,162)),'正门直入')
 assert(!visibleFrom(xy(-161,221),2,xy(-161,313),14,'researchN'))
 assert(visibleFrom(xy(-161,221),72,xy(-161,313),67,'researchN'))
 assert(visibleFrom(byId.dorm1.stop,1.64,byId.dorm1.entry,4,'dorm1'))
-for(const id of ['admin','labA','labB','labC','teaching','gym','canteen','center']){
+for(const id of ['admin','labA','labB','labC','teaching','gym','canteen','center','biomed']){
   const p=byId[id],pt=[p.x,p.z]
   check(world.blocked(...pt)||!world.clear(p.entry,pt),'楼体穿行 '+id)
 }
@@ -92,6 +92,13 @@ for(const p of places)if(p.id!=='gate')walk(byId.gate.entry,p.entry,'西门到'+
 for(const p of places)if(p.entry!==p.stop)walk(byId.gate.entry,p.stop,'西门到门前 '+p.id)
 for(const q of [[130.8,90],[142,79],[146,74.6],[128.2,35]])walk(byId.library.entry,xy(...q),'图书馆 '+q)
 const ray=new T.Raycaster()
+assert.equal(byId.biomed.confidence,'合理推断')
+for(const id of ['researchN','researchS','biomed']){
+  const {x,z,height}=byId[id]
+  ray.set(new T.Vector3(x,160,z),new T.Vector3(0,-1,0))
+  const hit=ray.intersectObject(scene.getObjectByName(id),true)[0]
+  assert(Math.abs(hit.point.y-height)<.1,id+' 屋面与标注高度不符')
+}
 for(const [id,u,v,width] of [['labB',52.6,72.54,12.3],['library',103.86,74.48,11.74]]){
   for(const side of [-1,1])assert(world.blocked(...xy(u+side*width*.49,v+.26)),id+' 连廊立柱')
   const [x,z]=xy(u,v+4),[dx,dz]=xy(0,-1)

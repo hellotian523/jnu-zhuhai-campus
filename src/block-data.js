@@ -29,7 +29,7 @@ const dorms = [
     description: road + '旁的学生公寓。两排长翼围合内院，入口朝向' + road + '一侧。' +
       (n <= 4 ? '这组四栋公寓靠近教学楼。' : '这一排沿板樟山一侧由南向北依次是五至九栋。'),
     confidence: '已确认', interior: '仅开放门前，宿舍内部未知。', sources: ['B06','A02','M01','B22'],
-    levels: '按照片约 6 层，各栋待核', facade: '两排长翼、中央内院、薄荷绿色墙面与白色阳台，屋顶有镂空檐架。',
+    levels: '公开攻略称 6–7 层，模型按 6 层，逐栋待核', facade: '两排长翼、中央内院、薄荷绿色墙面与白色阳台，屋顶有镂空檐架。',
     note: '楼号与位置按校方地图，内院按开放地图。校方宿舍照片未注明楼号，九栋按同一风格示意。'
   }
 })
@@ -47,9 +47,9 @@ export const blockData = [
   ...dorms,
   {
     id: 'canteen', poly: canteen, holes: [], name: '食堂', x: 58, z: -164,
-    height: 14.13, entry: campusPoint(-8,-141), kind: '餐饮', aliases: ['学生食堂','饭堂','餐厅'],
+    height: 14.13, entry: campusPoint(-8,-141), kind: '餐饮', aliases: ['学生食堂','饭堂','餐厅','饮食服务中心','餐饮中心'],
     description: '食堂位于雅舍路北侧，东边是小罗马广场。北翼经钟楼旁的连廊接向学生活动中心。',
-    confidence: '合理推断', interior: '仅开放门前，各餐厅和档口的位置未知。', sources: ['M01','A02','B22'],
+    confidence: '合理推断', interior: '仅开放门前，各餐厅和档口的位置未知。', sources: ['M01','A02','B23','B24','B25'],
     levels: '照片可见 3 层，钟楼侧 2 层', facade: '浅色外墙、水平长窗、开敞连廊与方形楼梯间。',
     note: '开放地图未画食堂。以校区总图中的学生活动中心、钟楼及沿街位置估算外轮廓，门位推定。'
   },
@@ -57,7 +57,7 @@ export const blockData = [
     id: 'center', feature: 'w538879092', name: '学生活动中心', x: 140.4, z: -170,
     height: 10.6, entry: campusPoint(77.6,-182), kind: '活动', aliases: ['活动中心','学活','暨兴超市'],
     description: '位于小罗马广场东侧，圆弧形玻璃立面朝向广场，西侧与钟楼和食堂相连。',
-    confidence: '已确认', interior: '仅开放门前，楼内布局未知。', sources: ['M01','B06','A02','B22'],
+    confidence: '已确认', interior: '仅开放门前，楼内布局未知。', sources: ['M01','B06','A02'],
     levels: '照片可见 2 层，后部待核', facade: '浅色曲面檐口、弧形玻璃幕墙与两层白色连廊。',
     note: '校区总图在这处建筑旁标出商店。超市名来自开放地图，营业情况未核。'
   },

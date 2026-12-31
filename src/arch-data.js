@@ -17,7 +17,7 @@ export const archData = [
     id: 'teaching', feature: 'w541849841', name: '教学楼', x: 61.28, z: 52.62,
     height: 34, entry: [53.05, 67.46], kind: '教学', aliases: ['主体教学实验楼', '主体楼', '教学实验楼', '主楼'],
     description: '日月湖畔的教学实验楼建筑群由教学楼、实验楼和图书馆相连。隔湖看去，蓝玻璃尖顶居中，左右各有一道弧形屋面。',
-    confidence: '已确认', interior: '可进入临湖门廊，教室与实验室分布未知。', sources: ['A02', 'A03', 'A05', 'A06', 'M01'],
+    confidence: '已确认', interior: '可进入临湖门廊，教室与实验室分布未知。', sources: ['A02', 'A03', 'A05', 'A06', 'A09', 'M01'],
     levels: 'OSM 标注 8 层，局部高度不同', facade: '白色主体、竖向深蓝窗带、中央玻璃尖顶，临湖左右翼为弧形屋面。', note: '屋顶曲率和玻璃窗格按临湖照片推算。楼层标签适用于教学楼主段。'
   },
   {
@@ -38,7 +38,7 @@ export const archData = [
     id: 'labC', feature: 'w541849838', name: '实验楼 C 区', x: -8.75, z: 28.71,
     height: 24.3, entry: [-4.93, 17.55], kind: '实验', aliases: ['实验楼C区'],
     description: '实验楼靠桑梓路的后翼，沿连体教学区向东可到教学楼。分区名称取自开放地图。',
-    confidence: '合理推断', interior: '北侧入口为推定，内部未知。', sources: ['A02', 'M01'],
+    confidence: '合理推断', interior: '北侧入口为推定，内部未知。', sources: ['A02', 'A10', 'M01'],
     levels: '未知，按邻接楼翼约 6 层表现', facade: '白色外墙、横向窗带，背面细节待核。', note: 'OSM 无层数。体量、窗格和北侧入口均为模型推断。'
   }
 ]

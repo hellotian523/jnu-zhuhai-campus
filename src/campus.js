@@ -15,7 +15,7 @@ export const bounds = [-495,-330,345,600]
 export const areas = ['w538784850','w1519793956','w1519798560','w1381654068','w1352688014'].map(p)
 const extra = [
   ['lake','w154528500','日月湖','湖景',['日月潭','湖边'],[3,208],[-30,143.5],0,
-    '湖的北岸是求知路与教学综合体，顺着湖岸可以走到湖心亭，也可以经南侧的日月桥绕湖一周。','依开放地图保留南侧细长水湾。水深、季节水位和驳岸高差未测。',['M04','M05']],
+    '湖的北岸是求知路与教学综合体，顺着湖岸可以走到湖心亭，也可以经南侧的日月桥绕湖一周。','依开放地图保留南侧细长水湾。水深、季节水位和驳岸高差未测。',['A11','M04','M05']],
   ['pavilion','w538879140','湖心亭','湖景',['湖畔亭'],[40,236],[40,236],7.7,
     '从图书馆沿湖往东南走，曲折的栈道尽头是一座浅色尖顶小亭。','亭身方柱、栏杆与台基依据馆方实景。顶面坡度、步道宽度为估计。',['M05']],
   ['bridge','w539861686','日月桥','湖景',['拱桥','日月橋'],[-4,291],interp(...bridge,.5),2.7,
@@ -31,13 +31,13 @@ const extra = [
   ['pool','w154689493','游泳池','体育',['泳池','游泳馆'],xy(-71,-20),xy(-71,9),.6,
     '网球场东边的室外泳池。按体育部资料还原为长 50 米、宽 25 米，分八道。','开放地图多边形含池畔铺地，水面按校方尺寸置于其中。',['B10']],
   ['clock','n5215361117','钟楼','地标',['钟塔','小罗马广场','罗马广场'],p('n5215361117')[0],xy(46,-176),23.8,
-    '小罗马广场北侧的白色方塔。塔顶的蓝框钟面与食堂、学生活动中心之间的蓝色连廊相呼应。','点位依地图，表盘、镂空、竖窗按照片比例绘制。钟面显示的是场景时间。',['M04','B22']],
+    '小罗马广场北侧的白色方塔。塔顶的蓝框钟面与食堂、学生活动中心之间的蓝色连廊相呼应。','点位依地图，表盘、镂空、竖窗按照片比例绘制。钟面显示的是场景时间。',['M04','B23']],
   ['north','n13867711481','北门','校门',['次门'],p('n13867711481')[0],xy(-48,-281),3.5,
     '从北门沿致远路进校，体育馆在右侧，向东可到毕业林和学生生活区。','位置已知，门体缺乏确证。仅设置方向牌和入口边界。',['M01']],
   ['forest','w538879090','毕业林','绿地',['树林','林荫道'],[110,-235],[95,-215],8,
     '致远路东侧、尚贤路以北的一片绿地。','林片边界取自开放地图。单株位置、种类与树高未测量。',['M01']],
   ['rome','w538882138','小罗马广场','广场',['罗马广场'],[101,-152],[101,-152],.3,
-    '食堂和学生活动中心之间的开敞广场，抬头可见蓝白色钟楼。','总图给出铺地范围，圆形中心据开放地图，绿化与铺装为示意。',['M04','B22']]
+    '食堂和学生活动中心之间的开敞广场，抬头可见蓝白色钟楼。','总图给出铺地范围，圆形中心据开放地图，绿化与铺装为示意。',['M04','B23']]
 ].map(([id,feature,name,kind,aliases,[x,z],entry,height,description,note,refs])=>({
   id,feature,name,kind,aliases,x,z,entry,height,description,note,sources:['M01',...refs],
   confidence:['north','clock','pavilion','bridge'].includes(id)?'合理推断':'已确认',
@@ -57,7 +57,7 @@ export const places=[...mainPlaces,...blockPlaces,...prepare(extra,'site'),...ex
 export const byId=Object.fromEntries(places.map(p=>[p.id,p]))
 // Keep the actual threshold for collision checks and aim the walking tour from the forecourt.
 const stops={admin:[-161,211],teaching:[75.44,61.8],library:[130.8,130],labA:[13,117],
-  labB:[-34,69],labC:[1,10],canteen:[-8,-132.4],center:[77.6,-174],gym:[-67,-175.9]}
+  labB:[-34,69],labC:[1,10],canteen:[-8,-132.4],center:[77.6,-174],gym:[-67,-175.9],biomed:[-93.9,278.8]}
 for(const p of places){
   const offset=p.id==='dorm2'||p.id==='dorm4'?5.1:p.id==='dorm1'||p.id==='dorm3'?-5.1:-7.5
   p.stop=stops[p.id]?xy(...stops[p.id]):p.kind==='宿舍'?p.entry.map((v,i)=>v+xy(offset,0)[i]):p.entry
@@ -90,7 +90,7 @@ entrance('basketball',[-88,161],4)
 path([xy(-240,82),xy(-234,80),xy(-234,-46),xy(-206,-68)],3)
 path([xy(76,46),xy(76,120),xy(76,142)],7)
 path([xy(74,118),xy(124,118)],4)
-for(const id of ['industryN','industryS','researchN','researchS','science','gallery','conference','hotel','school','nursery']){
+for(const id of ['industryN','industryS','researchN','researchS','science','gallery','conference','hotel','school','nursery','biomed']){
   const dest=byId[id].entry
   let best=Infinity,origin
   for(const {points} of roads) for(let i=1;i<points.length;i++){
