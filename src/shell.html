@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#124b45">
+  <title>暨南大学珠海校区 · 校园漫游</title>
+  <style>/* APP_STYLE */</style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="lake-mark" viewBox="0 0 48 48">
+      <circle cx="29" cy="13" r="7.2" fill="#ffb671"/>
+      <path d="M5 28Q12 15 19 15T34 28M17 28Q24 20 29 20T43 28M5 32Q11 35 19 32T34 32T43 32M12 38Q16 39.5 24 37.4T37 38" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.6"/>
+    </symbol>
+  </svg>
+  <canvas id="view" tabindex="0" aria-label="三维校园，使用 WASD 移动，拖动视角，按问号查看操作"></canvas>
+  <main id="hud" aria-label="校园漫游" hidden>
+    <div id="labels"></div>
+    <div id="identity">
+      <svg aria-hidden="true"><use href="#lake-mark"/></svg>
+      <h1>暨南大学<span>珠海校区</span></h1>
+    </div>
+    <section id="explore" aria-label="地点导览">
+      <div id="search-bar">
+        <label for="search" data-icon="search" aria-label="搜索建筑和地点"></label>
+        <input id="search" type="search" placeholder="搜索建筑或地点" aria-label="搜索建筑或地点" autocomplete="off" spellcheck="false" aria-controls="results">
+        <kbd>/</kbd>
+        <button id="close-panel" type="button" data-icon="close" aria-label="关闭地点面板" hidden></button>
+      </div>
+      <div id="panel" hidden>
+        <div id="results"></div>
+        <article id="detail" hidden></article>
+      </div>
+    </section>
+    <nav id="tools" aria-label="漫游工具">
+      <div id="modes">
+        <button id="fly" type="button"></button>
+        <button id="overview" type="button" data-icon="overview" aria-label="全景俯瞰"></button>
+      </div>
+      <div id="options">
+        <button id="time" type="button"></button>
+        <button id="tags" type="button" data-icon="tag" aria-label="建筑标签" aria-pressed="true"></button>
+        <button id="clean" type="button" data-icon="frame" aria-label="隐藏界面"></button>
+        <button id="guide" type="button" data-icon="help" aria-label="操作说明" aria-controls="help" aria-expanded="false"></button>
+      </div>
+    </nav>
+    <aside id="help" aria-label="操作说明" hidden></aside>
+    <section id="map-box" aria-label="校园地图">
+      <button id="map-toggle" aria-label="展开校园地图" aria-expanded="false"><canvas id="map"></canvas><span id="map-icon" data-icon="expand"></span></button>
+      <div id="position"><span></span><strong id="where"></strong></div>
+    </section>
+    <div id="joystick" aria-hidden="true"><span></span></div>
+    <div id="lift" hidden>
+      <button type="button" id="up" data-icon="up" aria-label="上升"></button>
+      <button type="button" id="down" data-icon="down" aria-label="下降"></button>
+    </div>
+    <div id="hint"></div>
+    <section id="route" aria-label="步行导航" hidden>
+      <span data-icon="route"></span>
+      <div><strong id="goal"></strong><small id="distance"></small></div>
+      <button type="button" id="follow"></button>
+      <button type="button" id="stop" data-icon="close" aria-label="结束导航"></button>
+    </section>
+    <div id="toast" role="status" hidden></div>
+    <a id="credit" hidden target="_blank" rel="noopener noreferrer"></a>
+  </main>
+  <section id="loading" role="status">
+    <svg aria-hidden="true"><use href="#lake-mark"/></svg>
+    <strong>暨南大学 · 珠海校区</strong>
+    <progress id="progress" max="1" value="0" aria-label="加载进度"></progress>
+    <span id="stage">正在准备校园…</span>
+    <noscript>请使用启用 JavaScript 和 WebGL 2 的浏览器打开</noscript>
+  </section>
+  <script>/* APP_SCRIPT */</script>
+</body>
+</html>

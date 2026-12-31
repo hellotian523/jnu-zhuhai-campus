@@ -1,0 +1,50 @@
+[
+  {
+    "id": "M01",
+    "title": "珠海校区校园地图 · 暨南大学珠海校区",
+    "url": "https://zh.jnu.edu.cn/8456/list.htm",
+    "date": "未标日期",
+    "trust": "高 · 校区官方示意图",
+    "use": "西门和北门、校内分区、教学综合体与内院、食堂、九栋公寓、体育场地、湖、科技园和附属学校。图示比例 1∶2300，北朝左上。"
+  },
+  {
+    "id": "M02",
+    "title": "© OpenStreetMap contributors · 珠海校区及周边",
+    "url": "https://www.openstreetmap.org/way/538784850",
+    "date": "2026-12-30 获取",
+    "trust": "中高 · 开放矢量地图，分项核对",
+    "use": "主区校界、道路中心线、绿地、建筑外环与内院、水岸、入口和部分层数。数据按 ODbL 1.0 共享。"
+  },
+  {
+    "id": "M03",
+    "title": "Terrain Tiles · AWS 开放数据，Mapzen / Tilezen",
+    "url": "https://registry.opendata.aws/terrain-tiles/",
+    "date": "2026-12-30 获取",
+    "trust": "中 · 区域高程",
+    "use": "N22E113 的 Skadi 高程子集，约 30 米采样。用于外围山体和天际线，校内地坪不采用像元高差。"
+  },
+  {
+    "id": "M04",
+    "title": "珠海校区 · 校园风光",
+    "url": "https://zh.jnu.edu.cn/2018/0607/c8372a216434/page.htm",
+    "date": "2018-06-07",
+    "trust": "高 · 官方实景",
+    "use": "校门棕榈列阵、校道、钟楼四面时钟与蓝色连廊、湖心亭和山林、球场配色。"
+  },
+  {
+    "id": "M05",
+    "title": "珠海校区图书馆 · 馆舍风貌",
+    "url": "https://zhlib.jnu.edu.cn/wgsfm/list.htm",
+    "date": "未标日期",
+    "trust": "高 · 馆方实景",
+    "use": "湖心亭的方形平台、浅灰攒尖顶、白栏杆以及湖面拱桥。"
+  },
+  {
+    "id": "M06",
+    "title": "体育场馆 · 暨南大学实用信息",
+    "url": "https://www.jnu.edu.cn/2022/0829/c36421a714339/page.htm",
+    "date": "2022-08-29",
+    "trust": "高 · 校方公开指南",
+    "use": "各校区体育设施数量交叉核对。以校方总图和场馆分项介绍为主要依据。"
+  }
+]

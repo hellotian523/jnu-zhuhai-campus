@@ -1,0 +1,211 @@
+import {areas,roads,water,bridge,pier,byId,bounds} from './campus.js'
+import {pointIn,touches,dist,segmentSq,box,interp,closest,rect,yaw,xy} from './geo.js'
+
+export const radius=.31
+const cell=16
+function index() {
+  const buckets=new Map(),empty=[]
+  function add(p,item,margin=.5) {
+    const [w,n,e,s]=box(p)
+    for(let i=Math.floor((w-margin)/cell);i<=Math.floor((e+margin)/cell);i++){
+      for(let j=Math.floor((n-margin)/cell);j<=Math.floor((s+margin)/cell);j++){
+        const k=i+j*512
+        if(!buckets.has(k))buckets.set(k,[])
+        buckets.get(k).push(item)
+      }
+    }
+  }
+  return {add,get:(x,z)=>buckets.get(Math.floor(x/cell)+Math.floor(z/cell)*512)||empty}
+}
+export function archLevel(x,z){
+  const t=closest(...bridge,x,z)
+  return .1+1.52*Math.sin(Math.PI*t)**2
+}
+export const deck=rect(40,236,12.3,12.2,yaw)
+export function createWorld(){
+  const walls=index(),floors=index(),ways=index(),ponds=index()
+  const solids=[],surfaces=[]
+  function solid(poly){
+    if(poly.length<3||!poly.every(([x,z])=>Number.isFinite(x+z)))throw Error('Invalid collision polygon')
+    solids.push(poly)
+    walls.add(poly,poly,1)
+  }
+  function surface(poly,level){
+    const s={poly,level}
+    floors.add(poly,s)
+    surfaces.push(s)
+  }
+  for(const r of roads)for(let j=1;j<r.points.length;j++){
+    const a=r.points[j-1], b=r.points[j]
+    ways.add([a,b],{a,b,half:r.width/2},r.width/2+6)
+  }
+  for(const lake of water)ponds.add(lake,lake,1)
+  function nearRoad(x,z,margin=0) {
+    for(const {a,b,half} of ways.get(x,z)){
+      if(segmentSq(a,b,x,z)<(half+margin)**2)return true
+    }
+    return false
+  }
+  function height(x,z) {
+    let y=0
+    for(const s of floors.get(x,z)) if(pointIn(s.poly,x,z))
+      y=Math.max(y,typeof s.level==='number'?s.level:s.level(x,z))
+    if(segmentSq(...bridge,x,z)<1.76**2)y=archLevel(x,z)
+    if(pointIn(deck,x,z))y=.14
+    for(let i=1;i<pier.length;i++)if(segmentSq(pier[i-1],pier[i],x,z)<1.29**2)return .14
+    return y
+  }
+  function isWater(x,z,r=radius) {
+    for(const lake of ponds.get(x,z)){
+      if(!touches(lake,x,z,r))continue
+      if(lake===water[0]){
+        if(pointIn(deck,x,z)||segmentSq(...bridge,x,z)<1.76**2)return false
+        for(let i=1;i<pier.length;i++)if(segmentSq(pier[i-1],pier[i],x,z)<1.29**2)return false
+      }
+      return true
+    }
+    return false
+  }
+  function inside(x,z) {
+    return x>=bounds[0]&&x<=bounds[2]&&z>=bounds[1]&&z<=bounds[3]&&
+      (areas.some(p=>touches(p,x,z,5))||nearRoad(x,z,1.4))
+  }
+  function blocked(x,z,r=radius){
+    for(const poly of walls.get(x,z))if(touches(poly,x,z,r))return true
+    return isWater(x,z,r)||!inside(x,z)
+  }
+  function clear(a,b,r=radius) {
+    const n=Math.ceil(dist(a,b)/.18)
+    let h=height(...a)
+    for(let i=1;i<=n;i++){
+      const [x,z]=interp(a,b,i/n)
+      if(blocked(x,z,r))return false
+      const y=height(x,z)
+      if(Math.abs(h-y)>.321)return false
+      h=y
+    }
+    return true
+  }
+  function move(p,dx,dz,slide=true) {
+    const n=Math.ceil(Math.hypot(dx,dz)/.135)
+    if(!n)return p
+    dx/=n;dz/=n
+    let [x,z]=p,y=height(x,z)
+    function tryStep(xx,zz){
+      if(blocked(xx,zz))return false
+      const h=height(xx,zz)
+      if(Math.abs(y-h)>.321)return false
+      x=xx;z=zz;y=h
+      return true
+    }
+    for(let j=0;j<n;j++){
+      if(tryStep(x+dx,z+dz))continue
+      if(!slide||!(dx&&tryStep(x+dx,z))&&!(dz&&tryStep(x,z+dz)))break
+    }
+    return [x,z]
+  }
+  function landing(x,z) {
+    if(!blocked(x,z))return [x,z]
+    for(let i=1;i<160;i++)for(let j=0;j<32;j++){
+      const t=j*Math.PI/16,px=x+Math.cos(t)*i*.7,pz=z+Math.sin(t)*i*.7
+      if(!blocked(px,pz))return [px,pz]
+    }
+    return byId.gate.entry.slice()
+  }
+  return {solid,surface,solids,surfaces,nearRoad,inside,height,blocked,isWater,move,clear,landing}
+}
+
+// Weighted A* prefers mapped walks, then visible, collision-free links between them.
+export function navigatorFor(world) {
+  const step=1.25, stride=680, total=stride*750
+  const cellCost=new Int8Array(total),edgeOk=new Uint8Array(total),edgeBad=new Uint8Array(total)
+  const parent=new Int32Array(total), cost=new Float64Array(total)
+  const coords=i=>[(i%stride)*step-500,Math.floor(i/stride)*step-333]
+  const offsets=[1,-1,stride,-stride,stride+1,stride-1,-stride+1,-stride-1]
+  function grade(i) {
+    if(!cellCost[i]){
+      const [x,z]=coords(i)
+      cellCost[i]=world.blocked(x,z)?-1:world.nearRoad(x,z,-.5)?10:world.nearRoad(x,z,1.7)?14:24
+    }
+    return cellCost[i]
+  }
+  function node([x,z]) {
+    const a=Math.round((x+500)/step), b=Math.round((z+333)/step)
+    let best=Infinity,index=-1
+    for(let i=a-2;i<=a+2;i++)for(let j=b-2;j<=b+2;j++){
+      const k=j*stride+i, p=coords(k), d=dist([x,z],p)
+      if(d<best&&grade(k)>0&&world.clear([x,z],p)){index=k;best=d}
+    }
+    return index
+  }
+  function route(start,end) {
+    if(world.blocked(...start)||world.blocked(...end))return null
+    if(dist(start,end)<12&&world.clear(start,end))return [end]
+    const first=node(start),last=node(end)
+    if(first<0||last<0)return null
+    const tx=last%stride,tz=Math.floor(last/stride)
+    const heap=[]
+    cost.fill(Infinity)
+    function push(i,g,from) {
+      const dx=tx-i%stride,dz=tz-Math.floor(i/stride)
+      cost[i]=g;parent[i]=from
+      const f=g+11*Math.sqrt(dx*dx+dz*dz)
+      let k=heap.length
+      while(k>0){
+        const j=(k-1)>>1
+        if(heap[j].f<=f) break
+        heap[k]=heap[j]; k=j
+      }
+      heap[k]={i,f,g}
+    }
+    function pop(){
+      const top=heap[0],end=heap.pop()
+      if(heap.length){
+        let k=0
+        while(k*2+1<heap.length){
+          let j=k*2+1
+          if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++
+          if(heap[j].f>=end.f)break
+          heap[k]=heap[j]; k=j
+        }
+        heap[k]=end
+      }
+      return top
+    }
+    push(first,0,-1)
+    while(heap.length){
+      const {i,g}=pop()
+      if(i===last){
+        const path=[end]
+        for(let k=last;k!==-1;k=parent[k])path.push(coords(k))
+        path.push(start);path.reverse()
+        const simple=[]
+        for(let a=0;a<path.length-1;){
+          let b=Math.min(a+20,path.length-1)
+          for(;b>a+1;b--){
+            if(!world.clear(path[a],path[b],radius+.03))continue
+            if(b-a<=5||[.2,.4,.6,.8].every(t=>world.nearRoad(...interp(path[a],path[b],t),.65)))break
+          }
+          simple.push(path[b]);a=b
+        }
+        return simple
+      }
+      if(g!==cost[i])continue
+      const a=coords(i)
+      for(let j=0;j<8;j++){
+        const k=i+offsets[j],bit=1<<j
+        if((edgeBad[i]&bit)||grade(k)<0)continue
+        const newCost=g+cellCost[k]*(j<4?1:Math.SQRT2)
+        if(newCost>=cost[k])continue
+        if(!(edgeOk[i]&bit)){
+          const b=coords(k)
+          if(!world.clear(a,b)){edgeBad[i]|=bit;continue}
+          edgeOk[i]|=bit
+        }
+        push(k,newCost,i)
+      }
+    }
+    return null
+  }
+  return route
+}

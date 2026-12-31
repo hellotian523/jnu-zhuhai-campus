@@ -1,0 +1,27 @@
+# 馆舍、生活区和体育场馆核对
+
+2026-12-30 查阅。来源标题、网页、日期、可信度和采用范围见 [B 系列表](blocks.json)、[校方总图与开放地图](maps.json) 和 [官图](landmarks.json)。本表单列模型采用的细节、照片索引和未确认项。坐标以米计，使用 [建筑清单数据](../src/block-data.js) 和 [OSM 轮廓](osm.json)。参考照片仅供比对，模型不加载照片。
+
+## 与模型对应的照片及平面
+
+| 参考 | 可核对内容 | 本版取舍 |
+|---|---|---|
+| [B02 一层](https://zhlib.jnu.edu.cn/_upload/article/images/d4/b7/db7dec384960b665d0d216a067d1/8a6ad3ff-6a3f-4b91-a832-c3fd10e6f5a9.jpg) | 南侧半圆入口，迎面借阅台，右侧电子阅览室，左前方通道连接后楼，前后楼之间有花园 | 按庭院四角、前楼弧面轴线和后楼位置配准。只开放部分一层，未开放的小房间不挂牌 |
+| [B02 二层](https://zhlib.jnu.edu.cn/_upload/article/images/d4/b7/db7dec384960b665d0d216a067d1/e44d5914-5b69-469a-b21a-b95cde92a115.jpg) · [三层](https://zhlib.jnu.edu.cn/_upload/article/images/d4/b7/db7dec384960b665d0d216a067d1/eb507d95-e2f5-4b83-9a15-5cde70728730.jpg) · [四五层](https://zhlib.jnu.edu.cn/_upload/article/images/d4/b7/db7dec384960b665d0d216a067d1/c36e0663-29d1-488b-8b6e-7fd730e93a2f.jpg) | 二楼半环自修室，三层同处标作屋面，四五层阅览室轮廓收窄 | 半环两层，顶部留斜玻璃。馆方称全馆六层，公布馆藏图至五层，第六层用途未推定 |
+| [A02 图书馆正面](https://zh.jnu.edu.cn/_upload/article/images/5c/99/7201ec9142baad50f114feb3a93c/699e0bbf-b82a-45fb-8eeb-ee2cee748143.jpg) · [B03 临湖全景](https://zhlib.jnu.edu.cn/_upload/article/images/7a/98/325fe6fd45bcae41ed9b9768e511/20d6c4ee-e4d5-494d-8442-184619a93d69.jpg) | 白色圆柱、蓝色窗带、金色题名、红褐台阶，后方曲拱 | 根据照片安排檐口、柱距、玻璃窗格与入口。13 级为模型值，踏步按可通行高度设置 |
+| [B03 图书阅览室](https://zhlib.jnu.edu.cn/_upload/article/images/7a/98/325fe6fd45bcae41ed9b9768e511/a6401792-4529-4dab-abf4-a5c29a487212.jpg) · [电子阅览室](https://zhlib.jnu.edu.cn/_upload/article/images/7a/98/325fe6fd45bcae41ed9b9768e511/769a5412-3cc6-487c-a632-a1c3f58c5dce.jpg) · [新书展示区](https://zhlib.jnu.edu.cn/_upload/article/images/7a/98/325fe6fd45bcae41ed9b9768e511/cc09074a-e768-4910-a3a4-2d4c561ebe98.jpg) | 长书架与临窗桌椅、蓝色隔板、条形灯和低书架 | 读者区按功能和家具类型建模，架数、桌数、书本颜色和间距未实测。借阅台位置另由 B04 支持 |
+| [A02 宿舍](https://zh.jnu.edu.cn/_upload/article/images/5c/99/7201ec9142baad50f114feb3a93c/af5b128b-dd36-4b95-ab9b-8cbb02ff0a3e.jpg) · [M01 总图](https://zh.jnu.edu.cn/8456/list.htm) | 绿色墙面、阳台水平栏杆、白色梁柱、屋檐镂空框架 | 九栋同用照片所示风格。1–4 栋沿莘园路相对，5–9 栋沿兰蕙路排列，均保留 OSM 内院。照片未指明楼号，树木遮挡底层，六层是估计值 |
+| [M01 总图原图](https://zh.jnu.edu.cn/_upload/article/images/72/d3/c22756c149ada3e9e446da596262/82575517-eaa6-436f-a63b-5690d8cf2173.jpg) · [A02 活动中心和钟楼](https://zh.jnu.edu.cn/_upload/article/images/5c/99/7201ec9142baad50f114feb3a93c/5c76fd8d-f9ab-4c7d-ad38-aa47fe07ff8f.jpg) | 食堂三层局部实景，东翼抵达钟楼，蓝色框架连向活动中心的圆弧幕墙，楼下为小罗马广场 | 开放地图缺食堂。以活动中心西墙、钟楼和雅舍路定标，沿总图估算食堂外边，再用照片区分主段与低翼。架空连廊、门位与店铺开间待核 |
+| [B07 体育馆正面](https://zhpe.jnu.edu.cn/_upload/article/images/ee/8c/84b275134e4a82461297e5012c26/f4335dd2-d98d-436d-8742-b9391d5fe879.png) · [A02 侧面](https://zh.jnu.edu.cn/_upload/article/images/5c/99/7201ec9142baad50f114feb3a93c/116ea23c-7aed-4dee-99a1-51175534b628.jpg) | 圆屋盖、柱头盘、青绿色幕墙、浅色基座、入口蓝框、三条阶道与绿槽 | 按 OSM 圆轮廓和外凸门头定位。场馆为大跨空间，未用玻璃横带数代替楼层数。27 级为模型值 |
+
+## 已确认、推断和未知
+
+- 图书馆的位置与功能由 B01–B05 及 A02 多方支持，面积 13213 平方米是馆方公布的总面积。开放地图对应 r7746320，外部屋顶与邻接教学建筑跨区，未按面积倒推出统一层高。馆藏布局图未给尺寸，纸面纵横比和真实结构可能有差别。模型未还原真实闭馆规则和门禁。
+- B06 与 M01 均列出学生公寓 1–9 栋。B22 只参考公开摘要中的生活区分组及地标邻接关系。宿舍的准确楼高、各栋颜色变化、门禁和室内分间仍未知。学生公寓 3、4 栋旁的教师宿舍文字不足以划定独立建筑边界，未重复计算。
+- 食堂与学生活动中心在 M01 中分开标示，B22 提到的餐饮服务并未用于推定内部房间。总图的商店图标和 OSM 的超市点不代表当前营业状况。
+- B09、B16 均明确黄色平房中的健身房与乒乓球室相邻。M01 的相关位置主要标为看台，OSM 只给出一个健身房轮廓。暂用 w538879130 表现这组设施，未据此判定两个房间共用入口或面积。
+- 体育部网页 B17–B20 为 2018 年场地介绍，具体球场数量和用途可能变化。球场布置以总图和开放轮廓可相互印证的场地为准，未凭总数新增地块。
+
+## 局部验证
+
+在项目根目录运行 `node tests/blocks.js`。测试独立构造 14 处模型，检查导航入口不在墙内，沿图书馆借阅台、电子阅览室、后楼阅览室及体育馆主阶道每隔至多 8 厘米取一个点，检测碰撞和地面落差。另从上方对两组楼梯共 40 级逐级发射射线，比对真实网格与步行高度。场地绿化和其他建筑的碰撞由全校实走另测。

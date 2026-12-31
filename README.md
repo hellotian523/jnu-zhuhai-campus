@@ -1,0 +1,48 @@
+# 暨南大学珠海校区 · 校园漫游
+
+从前山路西门出发，沿求知路看日月湖，穿过教学实验区，走到学生生活区和体育场馆。独立制作的校园外观模拟，供浏览与对照，校内通行、开放时间与实际找路请以校方信息为准。
+
+![西门](preview/v1/views/home.jpg)
+
+## 离线打开
+
+下载仓库里的 **[index.html](index.html)** 文件并用支持 WebGL 2 的 Chrome 或 Edge 打开。可以直接双击，无需安装依赖或启动服务器。GitHub 文件预览只展示源码，请先下载原文件。移动端需要浏览器允许本地 HTML 执行脚本，系统文件预览器可能只展示空页。访问外部证据链接才需要联网。
+
+| 操作 | 桌面 | 触屏 |
+|---|---|---|
+| 步行、加速、转头 | WASD、Shift、按住鼠标拖动 | 左下摇杆、推到底加速、拖动画面 |
+| 查看地点和出处 | 单击建筑、标签或按 / 搜索 | 轻点建筑、标签或搜索框 |
+| 沿路步行 | 选择「带我去」，按移动键接管 | 选择「带我去」，推摇杆接管 |
+| 直接抵达 | 选择「直达」 | 同左 |
+| 飞行、升降、俯瞰 | F、E / Q、O | 右上模式按钮及升降按钮 |
+| 拉近拉远 | 滚轮 | 双指 |
+| 地图、昼夜、标签、隐藏界面 | M、T、L、H | 轻点地图或工具栏图标 |
+| 操作说明、回到西门 | ?、Home | 问号按钮、搜索西门后直达 |
+
+## 还原范围
+
+42 个可搜索地点。29 条楼宇、分区和长廊记录，另有西门与 12 个室外地点，其中包括北门、钟楼、日月湖和操场。教学实验楼分翼、科技园塔座分开记录，不能直接当作独立楼栋数。图书馆开放部分一层，教学楼可步入门廊。门窗节奏、部分高度、植被位置与道路宽度按证据估算，未知房间未布置。
+
+[校区北向底图](evidence/map.png) · [地点与地理数据](evidence/) · [实走报告](preview/v1/README.md) · [交接记录](HANDOFF.md)
+
+![隔湖看教学区](preview/v1/views/lake.jpg)
+
+## 构建与验证
+
+采用 Three.js 的 WebGL 2 渲染、实例化植被和灯具、远近细节切换。模型、材质、标识和地表在本机生成。esbuild 将三维引擎、界面和证据数据打包到单个 HTML，避开本地文件加载模块与跨域请求问题。建筑、碰撞、路线和小地图共用米制坐标。
+
+开发时使用 Node.js 24、npm 和本机 Chrome。在仓库根目录执行以下命令。
+
+```powershell
+npm ci
+npm run build -- candidate-local.html
+npm run check
+node tests/walk.js candidate-local.html .work/walk
+node tests/views.js candidate-local.html .work/views
+```
+
+构建默认输出 index.html。为保护已有文件，内容不同时拒绝覆盖，请用新文件名验证。重建已有相同成品会校验 SHA-256。浏览器检查使用本地 file URL 和 #verify，仅在该模式下提供脚本控制。
+
+## 资料与许可
+
+空间数据 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，派生数据库按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 开放。区域高程 © Mapzen / AWS Terrain Tiles，含 SRTM。[数据出处、转换与许可](evidence/DATA-LICENSE.md)。Three.js 按 MIT 许可分发，完整声明随单文件保留。学校和其他来源的图片、视频仅作建模核对，不随仓库分发。预览图均为本项目自行渲染。
