@@ -38,6 +38,12 @@ python modeling/check.py .work/next/gate.blend --skills .research/blender-skills
 
 第二行在空场景回读配对的 GLB，最后一行还核对两份检查程序的 SHA-256 并调用游戏资产检查。通过后将同名 blend、glb 和 qa.json 一起纳入本目录。npm run check 使用 Three.js 重新解析提交的 GLB 并对照报告。打包时 gzip 压缩，运行时从内存解压，不需要在线解码器。
 
+## 2027-01-01 · 额外技能检索与质量门
+
+复查了公开的 [building-to-3d skill](https://github.com/getodacu/building-to-3d)、[Geoblender skill](https://github.com/MartinPuli/geoblender/blob/main/SKILL.md)、[building-3d-replicas skill](https://github.com/davo20019/building-3d-replicas) 与本项目已锁定的 [Blender Agent Skills](https://github.com/EL4CTEO/blender-skills/tree/b41afe28b202d88502666979493aaf093e3fccef/skills)。额外项目各自带有交互式 MCP、build123d 或纹理生成等工具要求，未把它们的依赖引入离线构建，也未复制脚本。可迁移的做法已经加入本项目检查：先把每个尺寸和可见特征绑定到证据等级，再对轮廓、朝向、入口、层数和屋面分别验收；重要模型保留同坐标的正、背、左右、俯视与进场角度，不能用一个正立面视角代表整栋已核实。留出至少一个不同角度的实景视图检验轮廓和材质，不足时将对应面标为未知。固定视角和 Blender/GLB 空场景回读结合使用，源照片仍只留在本机 `.research`。
+
+这轮外部技能检索增加了流程上的多视角复核、字段级证据闸门和“先测相对关系再看零件计数”的验收原则。外部技能没有提供暨南大学校园数据，不能为未公开的行政楼后立面、室内功能或场地灯柱数量背书。详见 [v9 建筑审计](../evidence/audit-buildings.md)。
+
 ## 西门
 
 [正视](../preview/blender-gate/gate.jpg) · [题字](../preview/blender-gate/gateCrown.jpg) · [侧面](../preview/blender-gate/gateSide.jpg) · [门岗](../preview/blender-gate/gateDetail.jpg) · [检查记录](gate.qa.json)
@@ -60,7 +66,7 @@ A02 正面照片宽 1103 像素。正面外缘约在 x=170 和 936，内缘约�
 
 外墙平面和方向来自 OSM 建筑轮廓 `w538784851`，照片依据为校方 A02 图 3。前立面按照片还原白色折翼、蓝色窗格、中央弧形玻璃门厅及屋顶格架。5 个对象共 39,588 个三角面，GLB 约 2.70 MB，保存 Blender 5.3.1 工程和空场景回读记录。旧的浏览器碰撞体和门前台阶保持不变。
 
-窗格节奏、弧厅半径、屋顶格架间距和层高是照片比例估计。现有模型没有公开的后立面图，本轮只沿 OSM 轮廓建立简化体量，后立面细节和室内布局仍未知。QA 的重复 UV 提示对应平铺表面，本轮没有烘焙 lightmap。A02 原图地址当前返回 403，本地未缓存该图，因此只完成结构特征采信和游戏内机位验收，没有声称完成逐像素图像复核。
+窗格节奏、弧厅半径、屋顶格架间距和层高是照片比例估计。现有模型没有公开的后立面图，本轮只沿 OSM 轮廓建立简化体量，后立面细节和室内布局仍未知。QA 的重复 UV 提示对应平铺表面，本轮没有烘焙 lightmap。A02 直接图片地址曾返回 403，建筑审计同时记录了可检索的校方图集页面；宿舍另有独立校方 B26 作交叉来源。没有据此声称完成逐像素测量，也没有推定行政楼背面。
 
 ## 图书馆电子阅览室工位
 
