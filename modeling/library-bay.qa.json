@@ -1,0 +1,284 @@
+{
+  "blender": "5.3.1",
+  "asset": "library-bay",
+  "objects": [
+    "StudyDesk",
+    "Near_Monitor_LS",
+    "Near_Keyboard_LS",
+    "Near_Mouse_LS",
+    "Near_Monitor_LN",
+    "Near_Keyboard_LN",
+    "Near_Mouse_LN",
+    "Near_Monitor_RS",
+    "Near_Keyboard_RS",
+    "Near_Mouse_RS",
+    "Near_Monitor_RN",
+    "Near_Keyboard_RN",
+    "Near_Mouse_RN",
+    "Near_WoodChair_1",
+    "Near_WoodChair_2",
+    "Near_WoodChair_3",
+    "Near_WoodChair_4"
+  ],
+  "triangles": 11708,
+  "bytes": 686000,
+  "sha256": "4a8f3f746e64c007c18f0233d9166e194caf00a769eea3a883934703491c4bcb",
+  "qa": {
+    "pass": true,
+    "errors": [],
+    "warnings": [
+      "StudyDesk: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "hidden back-to-back faces: StudyDesk (12 pairs) - delete to save tris",
+      "1 parts fully enclosed, not touching (eyes/internals?): ['StudyDesk']",
+      "asset lowest point z=0.019 (not resting on ground plane z=0)",
+      "Near_Monitor_LS: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "hidden back-to-back faces: Near_Monitor_LS (8 pairs) - delete to save tris",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "Near_Keyboard_LS: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "Near_Mouse_LS: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "hidden back-to-back faces: Near_Monitor_LN (8 pairs) - delete to save tris",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "Near_Monitor_RS: ~99.39% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "hidden back-to-back faces: Near_Monitor_RS (8 pairs) - delete to save tris",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "Near_Keyboard_RS: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "Near_Mouse_RS: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "Near_Monitor_RN: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "hidden back-to-back faces: Near_Monitor_RN (8 pairs) - delete to save tris",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "Near_Keyboard_RN: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "Near_Mouse_RN: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "asset lowest point z=0.825 (not resting on ground plane z=0)",
+      "Near_WoodChair_1: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "asset lowest point z=0.0139 (not resting on ground plane z=0)",
+      "asset lowest point z=0.0139 (not resting on ground plane z=0)",
+      "Near_WoodChair_3: ~98.52% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "asset lowest point z=0.0139 (not resting on ground plane z=0)",
+      "Near_WoodChair_4: ~98.09% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "asset lowest point z=0.0139 (not resting on ground plane z=0)"
+    ],
+    "skipped": []
+  },
+  "coherentGroups": {
+    "Desk": {
+      "objects": [
+        "StudyDesk"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "StudyDesk: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "hidden back-to-back faces: StudyDesk (12 pairs) - delete to save tris",
+        "1 parts fully enclosed, not touching (eyes/internals?): ['StudyDesk']",
+        "asset lowest point z=0.019 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Monitor_LS": {
+      "objects": [
+        "Near_Monitor_LS"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_Monitor_LS: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "hidden back-to-back faces: Near_Monitor_LS (8 pairs) - delete to save tris",
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Keyboard_LS": {
+      "objects": [
+        "Near_Keyboard_LS"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_Keyboard_LS: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Mouse_LS": {
+      "objects": [
+        "Near_Mouse_LS"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_Mouse_LS: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Monitor_LN": {
+      "objects": [
+        "Near_Monitor_LN"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "hidden back-to-back faces: Near_Monitor_LN (8 pairs) - delete to save tris",
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Keyboard_LN": {
+      "objects": [
+        "Near_Keyboard_LN"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Mouse_LN": {
+      "objects": [
+        "Near_Mouse_LN"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Monitor_RS": {
+      "objects": [
+        "Near_Monitor_RS"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_Monitor_RS: ~99.39% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "hidden back-to-back faces: Near_Monitor_RS (8 pairs) - delete to save tris",
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Keyboard_RS": {
+      "objects": [
+        "Near_Keyboard_RS"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_Keyboard_RS: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Mouse_RS": {
+      "objects": [
+        "Near_Mouse_RS"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_Mouse_RS: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Monitor_RN": {
+      "objects": [
+        "Near_Monitor_RN"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_Monitor_RN: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "hidden back-to-back faces: Near_Monitor_RN (8 pairs) - delete to save tris",
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Keyboard_RN": {
+      "objects": [
+        "Near_Keyboard_RN"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_Keyboard_RN: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Mouse_RN": {
+      "objects": [
+        "Near_Mouse_RN"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_Mouse_RN: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "asset lowest point z=0.825 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Near_WoodChair_1": {
+      "objects": [
+        "Near_WoodChair_1"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_WoodChair_1: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "asset lowest point z=0.0139 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Near_WoodChair_2": {
+      "objects": [
+        "Near_WoodChair_2"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "asset lowest point z=0.0139 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Near_WoodChair_3": {
+      "objects": [
+        "Near_WoodChair_3"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_WoodChair_3: ~98.52% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "asset lowest point z=0.0139 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    },
+    "Near_WoodChair_4": {
+      "objects": [
+        "Near_WoodChair_4"
+      ],
+      "pass": true,
+      "errors": [],
+      "warnings": [
+        "Near_WoodChair_4: ~98.09% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+        "asset lowest point z=0.0139 (not resting on ground plane z=0)"
+      ],
+      "skipped": []
+    }
+  },
+  "evidence": [
+    "B03-2",
+    "B03-3",
+    "B03-4"
+  ],
+  "render": "D:\\ProgramsGroup\\jnu-zhuhai-campus\\.work\\library-final12\\library-bay.png",
+  "blendBytes": 197439
+}

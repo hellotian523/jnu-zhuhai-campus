@@ -12,7 +12,7 @@ const page=await browser.newPage({offline:true,viewport:{width:1366,height:820}}
 const report={sha256:createHash('sha256').update(readFileSync(file)).digest('hex'),legs:[],photos:[],errors:[],requests:[]}
 page.on('pageerror',error=>report.errors.push(error.message))
 page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text())})
-page.on('request',r=>{if(!r.url().startsWith('file:'))report.requests.push(r.url())})
+page.on('request',r=>{if(!r.url().startsWith('file:')&&!r.url().startsWith('blob:'))report.requests.push(r.url())})
 let building
 async function start(id){
   building=id

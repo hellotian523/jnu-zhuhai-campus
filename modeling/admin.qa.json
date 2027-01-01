@@ -1,0 +1,28 @@
+{
+  "blender": "5.3.1",
+  "asset": "admin",
+  "objects": [
+    "Admin_Shell",
+    "Admin_Facade",
+    "Near_CurvedLobby",
+    "Near_EntryApproach",
+    "Near_RoofLattice"
+  ],
+  "triangles": 39588,
+  "bytes": 2704968,
+  "sha256": "ec4b002618f7e13c2026fa71ee1d79619a2074337a98fb2a0deb11b271da8e07",
+  "qa": {
+    "pass": true,
+    "errors": [],
+    "warnings": [
+      "Admin_Shell: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "Admin_Facade: ~97.55% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "Near_CurvedLobby: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "Near_CurvedLobby: duplicate verts=193 loose verts=0",
+      "Near_EntryApproach: ~100.0% UV overlap (ok only if mirrored/stacked on purpose; bakes break)",
+      "hidden back-to-back faces: Near_EntryApproach (4 pairs) - delete to save tris",
+      "hidden back-to-back faces: Admin_Shell<->Near_CurvedLobby (1 pairs) - delete to save tris"
+    ],
+    "skipped": []
+  }
+}

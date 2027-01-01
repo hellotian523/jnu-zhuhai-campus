@@ -1,6 +1,28 @@
+import * as THREE from 'three'
 import {model,rectangle} from './arch-model.js'
 
+const blenderOrigin=[-228.937923,172.271377]
+const blenderYaw=-18.85*Math.PI/180
+
 export function administration(ctx,place) {
+  if(ctx.models?.admin){
+    // Blender uses the photographed shell and the measured OSM footprint. Keep the
+    // browser's existing solid/step registration so navigation remains unchanged.
+    const collision=model(ctx,place.id)
+    const poly=place.poly.map(collision.local)
+    collision.solid(poly)
+    collision.surface(rectangle(-167.3,222.28,-154.7,226.45),.6)
+    collision.steps(-161,222.28,12.6,4,.4,.15,-1,'#a79080')
+    ctx.scene.remove(collision.group)
+    const group=new THREE.Group()
+    group.name=place.id
+    group.userData.placeId=place.id
+    group.position.set(blenderOrigin[0],0,blenderOrigin[1])
+    group.rotation.y=blenderYaw
+    group.add(ctx.models.admin.clone(true))
+    ctx.scene.add(group)
+    return
+  }
   const {local,box,post,slab,windows,sides,solid,surface,steps,finish}=model(ctx,place.id)
   const poly=place.poly.map(local)
   const white='#efeee6', base='#d7d4ca', trim='#b7b8b4'

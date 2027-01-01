@@ -15,7 +15,7 @@ const report={sha256:createHash('sha256').update(readFileSync(file)).digest('hex
 function monitor(page){
   page.on('pageerror',e=>report.errors.push(e.stack))
   page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());if(m.type()==='warning')report.warnings.push(m.text().slice(0,380))})
-  page.on('request',r=>{if(!r.url().startsWith('file:'))report.requests.push(r.url())})
+  page.on('request',r=>{if(!r.url().startsWith('file:')&&!r.url().startsWith('blob:'))report.requests.push(r.url())})
 }
 const page=await browser.newPage({viewport:{width:1366,height:820},offline:true})
 monitor(page)

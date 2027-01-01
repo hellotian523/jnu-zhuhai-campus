@@ -10,7 +10,7 @@ mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true})
 const page=await browser.newPage({viewport:{width:1366,height:820},offline:true})
 const errors=[],requests=[]
-page.on('request',r=>{if(!r.url().startsWith('file:'))requests.push(r.url())})
+page.on('request',r=>{if(!r.url().startsWith('file:')&&!r.url().startsWith('blob:'))requests.push(r.url())})
 page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text());if(msg.type()==='error'||msg.type()==='warning')console.log(msg.type(),msg.text().slice(0,1500))})
 page.on('pageerror',err=>{errors.push(String(err));console.log(String(err))})
 try{

@@ -4,6 +4,8 @@ import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import {readModel} from './model-assets.js'
 import gate from '../modeling/gate.glb'
 import dining from '../modeling/dining.glb'
+import admin from '../modeling/admin.glb'
+import libraryBay from '../modeling/library-bay.glb'
 import {visibleFrom} from './navigation.js'
 import {daylight} from './art.js'
 import {optics} from './optics.js'
@@ -80,9 +82,9 @@ async function run(){
     camera.updateProjectionMatrix()
   }
   size();addEventListener('resize',size)
-  await progress(.12,'读取西门与校园构件…')
+    await progress(.12,'读取西门、行政楼、图书馆与校园构件…')
   const models={}
-  for(const [name,bytes] of Object.entries({gate,dining}))models[name]=await readModel(gunzipSync(bytes),name)
+    for(const [name,bytes] of Object.entries({gate,dining,admin,libraryBay}))models[name]=await readModel(gunzipSync(bytes),name)
   await progress(.23,'沿求知路搭建校园建筑…')
   const {world,plan,scene,route}=buildWorld(models)
   const applyLight=daylight(scene,renderer)

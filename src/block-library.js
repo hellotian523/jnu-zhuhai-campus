@@ -232,6 +232,7 @@ export function buildLibrary(ctx,p) {
     solid(rect(x-width/2,z-depth/2-.08,x+width/2,z+depth/2+.08))
   }
   function table(x,z,pc=false) {
+    if(pc && x===149.36 && z===71.82 && ctx.models?.libraryBay) return
     const w=3.43,d=1.39
     box(x,floor+.739,z,w,.086,d,warm)
     for(const side of [-1,1]){
@@ -270,6 +271,13 @@ export function buildLibrary(ctx,p) {
   for(let r=0;r<5;r++)for(let j=0;j<4;j++)shelf(135.4+j*8.43,24.77+r*3.04,5.28,.72)
   for(let j=0;j<3;j++)for(let k=0;k<4;k++)table(167.4+6.4*j,25+k*4.41)
   for(let j=0;j<5;j++)for(let k=0;k<3;k++)table(149.36+j*6.1,71.82+5.6*k,true)
+  if(ctx.models?.libraryBay) {
+    const bay=ctx.models.libraryBay.clone(true)
+    bay.name='Library_PhotoComputerBay'
+    bay.position.set(149.36,0,71.82)
+    m.group.add(bay)
+    ctx.solid(rect(147.645,70.5,151.075,73.14))
+  }
   const books=new THREE.BufferGeometry()
   books.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
   books.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2))
