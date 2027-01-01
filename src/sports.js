@@ -100,6 +100,14 @@ function net(m,x,z,w,h,depth,angle=0){
 function football(ctx) {
   const m=model(ctx,'track',xy(-184.6,21.4))
   sportingSurface(ctx,'track',-184.6,21.4,94,178,'track')
+  // User field check: the sports zone has tall floodlight columns around the
+  // track. Keep them outside the running lanes and separate from the goalposts.
+  for (const [x,z] of [[-49,-79],[-49,79],[49,-79],[49,79],[-20,-84],[20,-84],[-20,84],[20,84]]) {
+    m.post(x,0,z,.14,13.2,'#86989a')
+    m.box(x,13.2,z,.62,.12,.22,'#d9d2b7')
+    m.box(x,13.03,z,.34,.08,.58,'#b7c1bd')
+    m.solid(rect(x,z,.28,.28))
+  }
   for(const sign of [-1,1]){
     for(const s of [-1,1]){
       m.post(s*3.66,0,sign*52,.072,2.44,chalk)
@@ -137,6 +145,14 @@ function basketball(ctx) {
       }
       m.solid(rect(u,v+dir*14.76,.49,.46))
     }
+  }
+  // Four shared columns light the main 3×3 court block. The two west courts
+  // remain on their own perimeter so the poles do not occupy court surfaces.
+  for (const [x,z] of [[-127,35],[-71,35],[-127,124],[-71,124]]) {
+    m.post(x,0,z,.12,11.5,'#86989a')
+    m.box(x,11.5,z,.56,.1,.2,'#d9d2b7')
+    m.box(x,11.36,z,.3,.07,.5,'#b7c1bd')
+    m.solid(rect(x,z,.24,.24))
   }
   m.finish()
 }
