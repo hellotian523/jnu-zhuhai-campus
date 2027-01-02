@@ -440,7 +440,15 @@ export function createUI({canvas,places,sources,map,action}) {
       b.onclick=()=>run(key,id)
       actions.append(b)
     }
-    detail.append(actions,sources)
+    detail.append(actions)
+    if(id==='library'){
+      const walk=element('button')
+      walk.id='library-tour'
+      button(walk,'route','一层导览 · 从馆前出发','从图书馆门前出发，参观一层并返回馆前')
+      walk.onclick=()=>run('libraryTour')
+      detail.append(walk)
+    }
+    detail.append(sources)
     title.focus({preventScroll:true})
   }
   search.onfocus=search.oninput=searchPlaces
@@ -535,7 +543,7 @@ export function createUI({canvas,places,sources,map,action}) {
       hud.classList.toggle('routing',!!target)
       if (target) {
         $('hint').hidden=true
-        $('goal').textContent=(state.stage?state.stage+' · ':'')+(all.get(target)?.name || '步行导航')
+        $('goal').textContent=(state.stage?state.stage+' · ':'')+(state.destination || all.get(target)?.name || '步行导航')
       }
     }
     if (target && (before.target!==target || before.pending!==state.pending || Math.round(before.distance)!==Math.round(distance)))

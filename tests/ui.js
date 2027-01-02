@@ -217,6 +217,30 @@ try{
     }
   }
   check('tour pauses at seven stops and ends on the track',!(await state()).target)
+  await page.locator('#search').fill('一层导览')
+  await page.keyboard.press('Enter')
+  await page.locator('#library-tour').click()
+  const indoor=await page.evaluate(()=>{
+    const stops=[]
+    for(let i=0;i<5;i++){
+      survey.advance(1)
+      const {remaining,path}=survey.state()
+      if(!path)throw Error('馆内路线提前结束')
+      const title=document.querySelector('#goal').textContent
+      survey.advance(Math.ceil(remaining*60/3.45)+1)
+      const {p,target,path:left}=survey.state()
+      if(left||survey.world.blocked(...p))throw Error('馆内路线受阻 '+title)
+      stops.push({title,p,target})
+      if(i<4)survey.advance(181)
+    }
+    return stops
+  })
+  const rooms=['借阅台','电子阅览室','书架区','阅览区','返回馆前']
+  const goals=[[130.8,85],[146,74.6],[131.6,35],[163,40],[130.8,130]]
+  const positions=await page.evaluate(points=>points.map(q=>survey.xy(...q)),goals)
+  check('library visits four reading stops and returns outside',indoor.every(({title,p,target},i)=>
+    title===(i+1)+'/5 · '+rooms[i]&&target===(i===4?null:'library')&&Math.hypot(...p.map((v,j)=>v-positions[i][j]))<.01))
+  report.libraryTour=indoor
   await page.evaluate(()=>survey.manual(false))
 
   await page.keyboard.press('/')
@@ -268,6 +292,16 @@ try{
   check('touch tour fits the portrait viewport',await mobile.locator('#route').evaluate(el=>el.getBoundingClientRect().right<=innerWidth&&el.scrollWidth<=el.clientWidth))
   await mobile.locator('#stop').tap()
   check('touch tour can be stopped',!(await mobileState()).target)
+  await mobile.locator('#search').fill('图书馆')
+  await mobile.locator('#results button[data-id="library"]').tap()
+  await mobile.locator('#library-tour').tap()
+  await mobile.locator('#route').waitFor({state:'visible'})
+  check('touch library tour starts from the entrance',await mobile.locator('#goal').textContent()==='1/5 · 借阅台')
+  await mobile.locator('#stop').tap()
+  await mobile.evaluate(()=>{survey.action('libraryTour');survey.advance(30)})
+  check('restarting the indoor tour resets its route',(await mobileState()).remaining>40)
+  await mobile.locator('#stop').tap()
+  check('touch library tour can be cancelled',!(await mobileState()).target)
   for(const id of ['dorm3','dorm4','dorm9','clock'])await pickOnMap(mobile,id,true)
 
   await mobile.setViewportSize({width:844,height:390})

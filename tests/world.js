@@ -109,6 +109,10 @@ for(const id of ['admin','labA','labB','labC','teaching','gym','canteen','center
 }
 for(const id of ['dorm1','dorm2','dorm3','dorm4','dorm5','dorm6','dorm7','dorm8','dorm9']){
   const p=byId[id]
+  const floors=id==='dorm1'||id==='dorm3'?7:6
+  assert(p.sources.includes('B28')&&p.floors===floors&&p.levels.startsWith(floors+' 层'))
+  const roof=new T.Box3().setFromObject(scene.getObjectByName(id)).max.y
+  assert(Math.abs(roof-(floors*3.2+1.36))<.01&&Math.abs(roof-p.height)<.05,'公寓屋面 '+id)
   assert(places.every(q=>q===p||dist(p.stop,p.entry)<dist(p.stop,q.entry)),'公寓落点更靠近其他入口 '+id)
   assert(!world.clear(p.entry,[p.x,p.z]),'公寓外墙 '+id)
   const link=roads.find(r=>r.kind==='path'&&r.points.at(-1)===p.entry)

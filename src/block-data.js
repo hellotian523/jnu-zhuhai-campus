@@ -22,14 +22,15 @@ const dorms = [
 ].map(([feature, u, v, doorU, doorV], i) => {
   const [x,z] = campusPoint(u,v), n = i + 1
   const road = n <= 4 ? '莘园路' : '兰蕙路'
+  const floors = n===1||n===3?7:6
   return {
     id: 'dorm' + n, feature, name: '学生公寓 ' + n + ' 栋', x, z,
-    height: 20.6, entry: campusPoint(doorU,doorV), kind: '宿舍',
+    floors, height: floors*3.2+1.4, entry: campusPoint(doorU,doorV), kind: '宿舍',
     aliases: ['学生宿舍', '宿舍' + n, n + '栋', '公寓' + n],
     description: road + '旁的学生公寓。两排长翼围合内院，入口朝向' + road + '一侧。' +
       (n <= 4 ? '这组四栋公寓靠近教学楼。' : '这一排沿板樟山一侧由南向北依次是五至九栋。'),
-    confidence: '已确认', interior: '仅开放门前，宿舍内部未知。', sources: ['B06','A02','M01','B22',...(n===7?['B26']:[])],
-    levels: '公开攻略称 6–7 层，模型按 6 层，逐栋待核', facade: '两排长翼、中央内院、薄荷绿色墙面与白色阳台，屋顶有镂空檐架。',
+    confidence: '已确认', interior: '仅开放门前，宿舍内部未知。', sources: ['B06','B28','A02','M01','B22',...(n===7?['B26']:[])],
+    levels: floors+' 层，按校区 2021 年住宿楼层记录估绘', facade: '两排长翼、中央内院、薄荷绿色墙面与白色阳台，屋顶有镂空檐架。',
     note: '楼号与位置按校方地图，内院按开放地图。'+(n===7?'校方 2015 年报道可见本栋公共走廊和阳台。':'校方风光图未注明楼号，外观按宿舍组团示意。')+'入口朝向按临路一侧推断，楼牌样式未核。'
   }
 })
@@ -37,7 +38,7 @@ const dorms = [
 export const blockData = [
   {
     id: 'library', feature: 'r7746320', name: '图书馆', x: 112.5, z: 106.6,
-    height: 30, entry: campusPoint(130.8,119), kind: '图书馆', aliases: ['图书阅览室','借阅台','电子阅览室'],
+    height: 30, entry: campusPoint(130.8,119), kind: '图书馆', aliases: ['图书阅览室','借阅台','电子阅览室','馆内导览','一层导览','图书馆导览'],
     description: '日月湖畔的六层馆舍，总面积约 1.32 万平方米。临湖入口通往借阅大厅，前后两楼围绕一处花园。',
     confidence: '已确认', interior: '首层借阅大厅与部分阅览区按馆方布局和照片重建，家具数量与间距为估计。',
     sources: ['B01','B02','B03','B04','A02','M01'], levels: '全馆 6 层，临湖半圆形前厅 2 层',

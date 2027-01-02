@@ -2,7 +2,7 @@
 
 从前山路西门出发，沿求知路看日月湖，穿过教学实验区，走到学生生活区和体育场馆。独立制作的校园外观模拟，供浏览与对照，校内通行、开放时间与实际找路请以校方信息为准。
 
-![隔湖望向教学实验楼和图书馆](preview/v15/views/waterfront.jpg)
+![隔湖望向教学实验楼和图书馆](preview/v16/views/waterfront.jpg)
 
 ## 离线打开
 
@@ -15,6 +15,7 @@
 | 沿路步行 | 选择「带我去」，按移动键接管 | 选择「带我去」，推摇杆接管 |
 | 全校游览 | 在搜索框选「全校游览」，从西门自动步行八站 | 同左，可推摇杆接管 |
 | 环湖漫步 | 搜索「环湖」，从北岸经日月桥走一圈约 607 米 | 同左 |
+| 图书馆一层导览 | 搜索「一层导览」，打开图书馆卡片，点击「一层导览 · 从馆前出发」 | 同左，可用摇杆接管 |
 | 直接抵达 | 选择「直达」 | 同左 |
 | 飞行、升降、俯瞰 | F、E / Q、O | 右上模式按钮及升降按钮 |
 | 拉近拉远 | 滚轮 | 双指 |
@@ -31,13 +32,13 @@
 
 43 个可搜索地点。30 条楼宇、分区和长廊记录，另有西门与 12 个室外地点，其中包括北门、钟楼、日月湖和操场。教学实验楼分翼、科技园塔座分开记录，不能直接当作独立楼栋数。图书馆开放部分一层，教学楼可步入门廊，食堂中间楼梯可走上二层平台。门窗节奏、部分高度、植被位置与道路宽度按证据估算，未知房间未布置。
 
-[校区北向底图](evidence/map.png) · [地点和来源登记](evidence/README.md) · [轮廓与字段](evidence/catalog.json) · [实景索引](evidence/photos.md) · [未知项和冲突](evidence/unknowns.md) · [实走报告](preview/v15/README.md) · [交接记录](HANDOFF.md)
+[校区北向底图](evidence/map.png) · [地点和来源登记](evidence/README.md) · [轮廓与字段](evidence/catalog.json) · [实景索引](evidence/photos.md) · [未知项和冲突](evidence/unknowns.md) · [实走报告](preview/v16/README.md) · [交接记录](HANDOFF.md)
 
-![西门出发](preview/v15/views/home.jpg)
+![西门出发](preview/v16/views/home.jpg)
 
 | [Blender 西门](modeling/gate.blend) | [Blender 行政楼](modeling/admin.blend) | [Blender 食堂门厅](modeling/dining.blend) | [Blender 图书馆工位](modeling/library-bay.blend) |
 |---|---|---|
-| ![校名与拱圈](preview/v15/views/gateCrown.jpg) | ![行政楼立面](preview/v15/views/admin.jpg) | ![食堂实体金字与楼梯](preview/v15/views/diningPhoto.jpg) | ![图书馆电子阅览室工位](preview/v15/views/library.jpg) |
+| ![校名与拱圈](preview/v16/views/gateCrown.jpg) | ![行政楼立面](preview/v16/views/admin.jpg) | ![食堂实体金字与楼梯](preview/v16/views/diningPhoto.jpg) | ![图书馆电子阅览室工位](preview/v16/views/library.jpg) |
 
 ## 构建与验证
 

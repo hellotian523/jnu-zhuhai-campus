@@ -33,7 +33,7 @@ function dormitory(ctx,p) {
   const rand=rng(44+97*Number(p.id.slice(4)))
   const m = model(ctx,p.id,[p.x,p.z],reverse ? Math.PI : 0)
   const a = p.poly.map(m.local), b = p.holes[0].map(m.local)
-  const high = 19.2
+  const high = 3.2*p.floors
   for(const wing of [
     [...a.slice(0,4),b[7],b[0]], [...a.slice(3,7),...b.slice(2)],
     [...a.slice(6),b[1],b[2]], [a[9],a[0],b[0],b[1]]
@@ -44,20 +44,20 @@ function dormitory(ctx,p) {
   for(let k=0;k<b.length;k++) {
     const start=b[k],end=b[(k+1)%b.length]
     const width=Math.hypot(end[0]-start[0],end[1]-start[1])
-    m.windows(end,start,.16,high-.21,'rail',Math.round(width/3.7),6)
+    m.windows(end,start,.16,high-.21,'rail',Math.round(width/3.7),p.floors)
   }
   for(const side of [1,-1]) {
     const z = side>0 ? Math.max(a[2][1],a[3][1]) : Math.min(a[6][1],a[7][1])
     const x = (a[3][0]+a[2][0])/2
     const width = a[2][0]-a[3][0], bay = width/13
     const line = d => z+side*d
-    m.windows([x-side*width/2,line(.04)],[x+side*width/2,line(.04)],0,high,'office',13,6)
+    m.windows([x-side*width/2,line(.04)],[x+side*width/2,line(.04)],0,high,'office',13,p.floors)
     for(let i=0;i<=13;i++) {
       const xx=x-width/2+bay*i
       m.box(xx,0,line(.72),.2,high+1.25,1.55,ivory)
       m.box(xx,high+1.1,line(-1.8),.19,.2,6.8,ivory)
     }
-    for(let k=0;k<6;k++) {
+    for(let k=0;k<p.floors;k++) {
       const y=k*3.2
       m.box(x,y,line(.76),width+.3,.19,1.69,k===2||k===3?'#a1d6bc':ivory)
       for(let j=0;j<=3;j++)m.box(x,y+.37+j*.245,line(1.52),width,.05,.065,'#b3b6b0')
@@ -85,13 +85,14 @@ function dormitory(ctx,p) {
     m.solid(rect(x-width/2,Math.min(z,line(1.6)),x+width/2,Math.max(z,line(1.6))))
     m.box(24.3,0,side*12.45,7.6,high+.64,9.2,'#96c6b7')
   }
-  m.windows(a[4],a[5],.2,high-.3,'rail',3,6,-.15)
-  m.windows(a[0],a[9],0,high,'rail',4,6)
+  m.windows(a[4],a[5],.2,high-.3,'rail',3,p.floors,-.15)
+  m.windows(a[0],a[9],0,high,'rail',4,p.floors)
   const front = (a[4][0]+a[5][0])/2
   for(const sign of [-1,1]) {
     m.box(front-.12,0,1.08+sign*5.51,.88,high+1.26,.58,ivory)
     m.box(front+1.48,0,1.08+sign*11.8,.27,high+.65,10.3,'#84c7ae',-.28*sign)
-    for(const y of [3.14,6.34,9.54,12.74,15.94,19.14]){
+    for(let k=1;k<=p.floors;k++){
+      const y=k*3.2-.06
       m.box(front+1.48,y,1.08+sign*11.8,.315,.081,10.4,'#c1d7cd',-.28*sign)
     }
   }

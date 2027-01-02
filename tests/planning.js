@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import {readFileSync,writeFileSync} from 'node:fs'
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {resolve} from 'node:path'
+import {dirname,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright-core'
 
 const [file,output,baseline]=process.argv.slice(2)
+mkdirSync(dirname(output),{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true})
 const report={browser:browser.version(),errors:[],requests:[]}
 async function measure(source){

@@ -71,6 +71,7 @@ h2 { font-size:19px; line-height:1.45; letter-spacing:.5px }
 #detail footer { display:flex; margin-top:16px; gap:8px }
 #detail button,#follow { font-weight:600; padding:10px 14px; background:#deece4; color:var(--jade); line-height:1.5 }
 #detail button { flex:1 }
+#library-tour { width:100%; margin-top:8px }
 #detail button.primary,#follow { color:#fff; background:var(--jade) }
 #detail button:hover,#follow:hover { filter:brightness(.92) }
 #tools { top:var(--top); right:var(--right); gap:var(--gap) }

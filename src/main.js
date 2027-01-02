@@ -43,7 +43,15 @@ canvas.addEventListener('webglcontextlost',e=>{
 canvas.addEventListener('webglcontextrestored',()=>location.reload())
 const V=new T.Vector3()
 const eye=1.64
-const tour=['admin','library','lake','teaching','dorm1','canteen','basketball','track']
+const campusTour=['admin','library','lake','teaching','dorm1','canteen','basketball','track'].map(id=>({id,name:byId[id].name}))
+// Local aisle centres and sightlines from the verified first-floor walk.
+const libraryTour=[
+  ['借阅台',[[130.8,119],[130.8,114.6],[130.8,96],[130.8,85]],[132,79,3.24]],
+  ['电子阅览室',[[130.8,90],[142,89],[142,79],[146,79],[146,74.6]],[162,76,3.3]],
+  ['书架区',[[146,79],[142,79],[142,89],[130.8,90],[120,89],[120,68],[128.2,68],[128.2,35],[131.6,35]],[144,34.6,3.37]],
+  ['阅览区',[[131.6,40],[163,40]],[176,30,3.43]],
+  ['返回馆前',[[131.6,40],[131.6,35],[128.2,35],[128.2,68],[120,68],[120,89],[130.8,90],[130.8,103],[130.8,130]],[130.8,119,6.4]]
+].map(([name,points,[u,v,y]])=>({id:'library',name,path:points.map(([x,z])=>xy(x,z)),look:xy(u,v),y}))
 const heading=(a,b)=>Math.atan2(b[0]-a[0],a[1]-b[1])
 const delta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 function routeRibbon(world,scene){
@@ -104,10 +112,10 @@ async function run(){
   const pickable=scene.children.filter(g=>g.userData.placeId!==undefined)
   const actor={p:[0,0],y:eye,yaw:0,pitch:0,flight:false,night:false}
   let path=[],target=null,remaining=0,lookUntil=0,stuck=0,walked=0
-  let tourIndex=-1,pause=0,loop=false,routeVersion=0,pending=false
+  let tour=null,tourIndex=-1,pause=0,loop=false,routeVersion=0,pending=false
   const ui=createUI({canvas,places,sources,map,action})
   function stop(){
-    routeVersion++;pending=false;tourIndex=-1;pause=0;loop=false
+    routeVersion++;pending=false;tour=null;tourIndex=-1;pause=0;loop=false
     target=null;path=[];remaining=0;ribbon.advance(0);stuck=0
   }
   function acceptRoute(id,next,token){
@@ -131,6 +139,10 @@ async function run(){
   function face(point,y){
     actor.yaw=heading(actor.p,point)
     actor.pitch=Math.atan2(y-actor.y,Math.max(.5,dist(point,actor.p)))
+  }
+  function nextStop(){
+    const leg=tour[++tourIndex]
+    navigate(leg.id,leg.path?.slice())
   }
   function locate(p,flight=false,height=eye){
     actor.p=p.slice();actor.flight=flight
@@ -208,8 +220,13 @@ async function run(){
     }
     if(type==='tour'){
       home()
-      tourIndex=0
-      navigate(tour[0])
+      tour=campusTour
+      nextStop()
+    }
+    if(type==='libraryTour'){
+      action('goto','library')
+      tour=libraryTour
+      nextStop()
     }
     if(type==='lakeLoop'){
       stop()
@@ -229,9 +246,9 @@ async function run(){
     const {forward,right,up,fast}=ui.input()
     if(pause>0){
       pause-=dt
-      if(pause<=0)navigate(tour[++tourIndex])
+      if(pause<=0)nextStop()
     }else if(path.length){
-      let budget=dt*(fast?12:6.2)
+      let budget=dt*(tour===libraryTour?(fast?6.2:3.45):(fast?12:6.2))
       while(path.length&&budget>0){
         const next=path[0],d=dist(actor.p,next)
         const to=interp(actor.p,next,d?Math.min(1,budget/d):1)
@@ -242,13 +259,14 @@ async function run(){
         if(dist(actor.p,next)<.0001){
           budget-=d;path.shift();ribbon.advance(path.length)
           if(!path.length){
-            const done=target
-            arrive(done)
-            if(tourIndex>=0&&tourIndex<tour.length-1){
+            const leg=tour?.[tourIndex],name=leg?.name??byId[target].name
+            if(leg?.look)face(leg.look,leg.y)
+            else arrive(target)
+            if(tour&&tourIndex<tour.length-1){
               pause=3
-              ui.toast('已到达 · '+byId[done].name+'　下一站 · '+byId[tour[tourIndex+1]].name)
+              ui.toast('已到达 · '+name+'　下一站 · '+tour[tourIndex+1].name)
             }else{
-              ui.toast((loop?'环湖结束':tourIndex<0?'已到达':'游览结束')+' · '+byId[done].name)
+              ui.toast((loop?'环湖结束':tour?'游览结束':'已到达')+' · '+name)
               stop()
             }
           }
@@ -309,7 +327,7 @@ async function run(){
       labels.push({id:p.id,distance:d,x:(V.x+1)*innerWidth*.5,y:(1-V.y)*innerHeight*.5})
     }
     ui.update({x,z,yaw:actor.yaw,flight:actor.flight,night:actor.night,route:path,target,pending,distance:remaining,labels,nearby,
-      stage:pending?'规划路线':loop?'环湖':tourIndex<0?'':(tourIndex+1)+'/'+tour.length})
+      destination:tour?.[tourIndex].name,stage:pending?'规划路线':loop?'环湖':tour?(tourIndex+1)+'/'+tour.length:''})
     composite(actor.night)
   }
   home()
