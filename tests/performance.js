@@ -45,10 +45,11 @@ function summarize(values){
 async function profile(page,name,frames=180,warmup=48){
   const result=await page.evaluate(async({name,frames,warmup})=>{
     const r=survey.renderer,water=survey.scene.children.find(o=>o.userData.placeId==='lake')
-    const counts={screen:0,offscreen:0,cube:0}
+    const counts={screen:0,offscreen:0,cube:0,mirror:0}
     const original=r.render.bind(r)
     r.render=(scene,camera)=>{
       const target=r.getRenderTarget()
+      if(camera===water.camera)counts.mirror++
       if(target?.isWebGLCubeRenderTarget)counts.cube++
       else if(target)counts.offscreen++
       else counts.screen++
@@ -60,7 +61,7 @@ async function profile(page,name,frames=180,warmup=48){
     const intervals=[],drawTimes=[],longFrames=[]
     let previous=await waitFrame()
     for(let i=-warmup;i<frames;i++){
-      const {offscreen,cube}=counts
+      const {offscreen,cube,mirror}=counts
       const before=performance.now()
       survey.action('look',[.29,0]);survey.advance(0)
       const draw=performance.now()-before
@@ -68,7 +69,7 @@ async function profile(page,name,frames=180,warmup=48){
       const current=await waitFrame(),interval=current-previous
       if(interval>50||draw>50)longFrames.push({
         frame:i,intervalMs:+interval.toFixed(2),drawMs:+draw.toFixed(2),
-        offscreen:counts.offscreen-offscreen,cube:counts.cube-cube,
+        offscreen:counts.offscreen-offscreen,cube:counts.cube-cube,mirror:counts.mirror-mirror,
         visibility:document.visibilityState
       })
       intervals.push(interval)

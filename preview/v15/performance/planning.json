@@ -1,0 +1,68 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "requests": [],
+  "baseline": {
+    "sha256": "cceb26150f06af502980c186671f2dafc3d880a6e24bfd1e0825e48a38ef49dc",
+    "legs": [
+      {
+        "from": "track",
+        "to": "hotel",
+        "returnedMs": 8,
+        "readyFrameMs": 406,
+        "maxGapMs": 33,
+        "frames": 23,
+        "found": true
+      },
+      {
+        "from": "track",
+        "to": "dorm9",
+        "returnedMs": 7,
+        "readyFrameMs": 118,
+        "maxGapMs": 32,
+        "frames": 7,
+        "found": true
+      },
+      {
+        "from": "dorm9",
+        "to": "hotel",
+        "returnedMs": 7,
+        "readyFrameMs": 266,
+        "maxGapMs": 23,
+        "frames": 16,
+        "found": true
+      }
+    ]
+  },
+  "sha256": "ce3812b67700bbd84702171d7d54dc9f490f5c1a5d2bb0d24ae04c5888024505",
+  "legs": [
+    {
+      "from": "track",
+      "to": "hotel",
+      "returnedMs": 7,
+      "readyFrameMs": 308,
+      "maxGapMs": 36,
+      "frames": 18,
+      "found": true
+    },
+    {
+      "from": "track",
+      "to": "dorm9",
+      "returnedMs": 7,
+      "readyFrameMs": 305,
+      "maxGapMs": 25,
+      "frames": 18,
+      "found": true
+    },
+    {
+      "from": "dorm9",
+      "to": "hotel",
+      "returnedMs": 7,
+      "readyFrameMs": 553,
+      "maxGapMs": 31,
+      "frames": 33,
+      "found": true
+    }
+  ],
+  "complete": true
+}

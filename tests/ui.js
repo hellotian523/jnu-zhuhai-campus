@@ -45,24 +45,44 @@ try{
     if(!water||!survey.renderer.extensions.has('EXT_color_buffer_float'))return 'unavailable'
     const matrix=()=>water.material.uniforms.textureMatrix.value.toArray()
     survey.manual()
-    const time=performance.now()+100
+    let time=performance.now()+100,draws=0
     const now=performance.now
+    const renderer=survey.renderer,render=renderer.render
+    renderer.render=function(scene,camera){
+      if(camera===water.camera)draws++
+      return render.call(this,scene,camera)
+    }
     try{
       performance.now=()=>time
       survey.action('goto','lake')
       survey.advance(0)
       const first=matrix()
+      const initial=draws
+      time+=100
+      survey.advance(0)
+      const still=draws===initial
       survey.action('look',[270,0])
       survey.advance(0)
       const second=matrix()
-      return first.some((x,i)=>Math.abs(x-second[i])>.01)
+      survey.action('zoom',260)
+      survey.advance(0)
+      const zoomed=matrix(),beforeNight=draws
+      survey.action('night')
+      survey.advance(0)
+      return {still,turn:first.some((x,i)=>Math.abs(x-second[i])>.01),zoom:second.some((x,i)=>Math.abs(x-zoomed[i])>.01),night:draws>beforeNight}
     }finally{
+      renderer.render=render
       performance.now=now
+      if(survey.state().night)survey.action('night')
       survey.action('home')
       survey.manual(false)
     }
   })
-  if(refreshed!=='unavailable')check('abrupt turns refresh the lake projection before the next timed update',refreshed)
+  if(refreshed!=='unavailable'){
+    check('abrupt turns refresh the lake projection before the next timed update',refreshed.turn)
+    check('zoom and night changes immediately refresh the lake',refreshed.zoom&&refreshed.night)
+    check('a stationary camera reuses the lake reflection',refreshed.still)
+  }
   const planning=await page.evaluate(async()=>{
     survey.manual()
     survey.action('goto','track')

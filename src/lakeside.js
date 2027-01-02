@@ -53,21 +53,25 @@ export function lakeWater(scene) {
   water.position.y=-.91
   water.material.uniforms.night=nightValue
   const render=water.onBeforeRender
-  const lastView=new T.Quaternion(),lastPosition=new T.Vector3()
-  let nextMirror=0,lastNight=-1
+  const lastView=new T.Quaternion(),lastPosition=new T.Vector3(),lastProjection=new T.Matrix4()
+  let nextMirror=0,lastNight=-1,lastDraw=0
   water.onBeforeRender=function(renderer,sc,camera){
     const canMirror=renderer.capabilities.isWebGL2&&renderer.extensions.has('EXT_color_buffer_float')&&camera.position.y<135&&Math.hypot(camera.position.x,camera.position.z-220)<300
     water.material.uniforms.mirror.value=canMirror?1:0
-    const t=performance.now()
-    // Large turns and jumps invalidate the reflected projection even inside the throttle window.
-    if(canMirror&&(t>=nextMirror||Math.abs(lastView.dot(camera.quaternion))<.9962||
-      lastPosition.distanceToSquared(camera.position)>9||lastNight!==nightValue.value)){
+    if(!canMirror)return
+    const t=performance.now(),rotation=Math.abs(lastView.dot(camera.quaternion))
+    const travel=lastPosition.distanceToSquared(camera.position)
+    // Ripples still animate in the shader. Reproject after ~1 degree or 40 cm of motion.
+    const due=t>=nextMirror&&(rotation<.99996||travel>.16||t-lastDraw>=500)
+    if(due||rotation<.9962||travel>9||lastNight!==nightValue.value||!lastProjection.equals(camera.projectionMatrix)){
       render.call(this,renderer,sc,camera)
       lastView.copy(camera.quaternion)
       lastPosition.copy(camera.position)
+      lastProjection.copy(camera.projectionMatrix)
       lastNight=nightValue.value
       // Slow reflections must leave time for normal frames even if they already took 32 ms.
       const end=performance.now()
+      lastDraw=end
       nextMirror=Math.max(t+32,end+Math.min(40,2*(end-t)))
     }
   }

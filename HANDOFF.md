@@ -1,5 +1,11 @@
 # 珠海校区漫游交接
 
+## 2027-01-02 · v15 湖面倒影调度
+
+v14 已推送并核对 `e61085353d49d8ab3fbe2ab2744a56243a61797d`。v15 SHA-256 为 `ce3812b67700bbd84702171d7d54dc9f490f5c1a5d2bb0d24ae04c5888024505`。七份同哈希报告和单列的 v14 限速对照见[验收](preview/v15/README.md)。变焦时立即重算水面投影，静止和慢转复用。四倍 CPU 限速每组 228 帧仅 16 次倒影绘制，仍有触屏模拟长帧。未测真机。
+
+下一轮继续逐栋补校方证据，核对行政楼、食堂楼层用途及生活区未知项。继续保留未实测的高度、后翼和楼内分区说明。不要将临时公告当作现行营业或通行规则。
+
 ## 2027-01-02 · v14 已提升至 index.html
 
 接管时 GitHub main 和本地为 `7a9e90de07698261fba475c43dbd969162661a3b`，v13 五份报告与首页一致，旧验证进程已停止。继承未提交的 evidence/catalog.json、src/campus.js、main.js、navigation.js、ui.js、world.js 与 tests/ui.js。保留原候选。v14i 仅有未通过的 UI 报告，展开地图触发 `ReferenceError: dist is not defined`。
