@@ -328,6 +328,14 @@ export function createUI({canvas,places,sources,map,action}) {
     const query = search.value.trim().normalize('NFKC').toLowerCase()
     const matches = places.filter(p=>[p.name,p.kind,...p.aliases||[]].some(s=>s?.normalize('NFKC').toLowerCase().includes(query)))
     results.replaceChildren()
+    if(!query||'全校游览'.includes(query)){
+      const tour=element('button')
+      tour.id='tour'
+      tour.innerHTML=icon('route')
+      tour.append(document.createTextNode('全校游览'),element('small','从西门出发 · 8 站'))
+      tour.onclick=()=>run('tour')
+      results.append(tour)
+    }
     results.append(element('p',query ? (matches.length ? '找到 '+matches.length+' 处地点':'没有匹配的地点，请试试其他名称') : '校园地点 · 直线距离'))
     for (const p of matches) {
       const row = element('button')
@@ -349,7 +357,9 @@ export function createUI({canvas,places,sources,map,action}) {
     const title = element('h2',p.name)
     title.tabIndex=-1
     detail.replaceChildren(title,element('small',[p.kind,p.confidence].filter(Boolean).join(' · ')),element('p',p.description))
-    if (p.interior) detail.append(element('small','内部 · '+p.interior))
+    if (p.levels&&p.levels!=='不适用') detail.append(element('small','建筑 · '+p.levels))
+    if (p.interior&&p.group!=='site') detail.append(element('small','开放范围 · '+p.interior))
+    if (p.note) detail.append(element('small','还原说明 · '+p.note))
     const links = (p.sources || []).map(key=>refs.get(key)).filter(s=>s && /^https?:\/\//i.test(s.url))
     const sources = element('details')
     sources.append(element('summary','参考资料 · '+links.length))
@@ -456,12 +466,12 @@ export function createUI({canvas,places,sources,map,action}) {
     if (before.night!==night) button($('time'),night?'sun':'moon','',night?'切换到白天 · T':'切换到夜晚 · T')
     if (before.nearby!==nearby || before.flight!==flight)
       $('where').textContent=(flight?'俯瞰 · ':'')+(all.get(nearby)?.name || '珠海校区')
-    if (before.target!==target) {
+    if (before.target!==target || before.stage!==state.stage) {
       $('route').hidden=!target
       hud.classList.toggle('routing',!!target)
       if (target) {
         $('hint').hidden=true
-        $('goal').textContent=all.get(target)?.name || '步行导航'
+        $('goal').textContent=(state.stage?state.stage+' · ':'')+(all.get(target)?.name || '步行导航')
       }
     }
     if (target && (before.target!==target || Math.round(before.distance)!==Math.round(distance)))

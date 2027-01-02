@@ -77,6 +77,29 @@ try{
   await page.locator('#route').waitFor({state:'hidden'})
   check('stop button clears route state',!(await state()).target&&await page.locator('#route').isHidden())
 
+  await page.keyboard.press('/')
+  await page.locator('#tour').click()
+  await page.locator('#route').waitFor({state:'visible'})
+  check('tour begins on the west drive',(await state()).target==='admin'&&await page.locator('#goal').textContent()==='1/8 · 行政楼')
+  await page.keyboard.press('w')
+  check('manual movement cancels the tour',!(await state()).target)
+  await page.keyboard.press('/')
+  await page.locator('#tour').click()
+  const tour=await page.evaluate(()=>{
+    survey.manual(true)
+    const stops=[]
+    for(let i=0;i<500&&survey.state().target;i++){
+      const {target,path}=survey.state()
+      if(!path&&stops.at(-1)!==target)stops.push(target)
+      survey.advance(60)
+    }
+    const end=survey.state()
+    survey.manual(false)
+    return {stops,end}
+  })
+  check('tour pauses at seven stops and ends on the track',tour.stops.join(',')==='admin,library,lake,teaching,dorm1,canteen,basketball'&&
+    !tour.end.target&&await page.evaluate(()=>Math.hypot(...survey.state().p.map((x,i)=>x-survey.places.find(p=>p.id==='track').stop[i]))<.01))
+
   await page.keyboard.press('Home')
   const mobile=await browser.newPage({viewport:{width:390,height:844},offline:true,hasTouch:true,isMobile:true,deviceScaleFactor:1})
   monitor(mobile)
@@ -99,6 +122,12 @@ try{
   await mobile.waitForTimeout(220)
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   check('mobile joystick moves the walking actor',(await mobileState()).walked>walked)
+  await mobile.locator('#search').tap()
+  await mobile.locator('#tour').tap()
+  await mobile.locator('#route').waitFor({state:'visible'})
+  check('touch tour fits the portrait viewport',await mobile.locator('#route').evaluate(el=>el.getBoundingClientRect().right<=innerWidth&&el.scrollWidth<=el.clientWidth))
+  await mobile.locator('#stop').tap()
+  check('touch tour can be stopped',!(await mobileState()).target)
 
   await mobile.setViewportSize({width:844,height:390})
   await mobile.waitForTimeout(100)

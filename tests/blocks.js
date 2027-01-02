@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import * as THREE from 'three'
 import {blockData} from '../src/block-data.js'
 import {buildBlocks} from '../src/blocks.js'
+import {buildLibrary} from '../src/block-library.js'
 import {xy,uv,touches,pointIn,dist,interp} from '../src/geo.js'
 import {models} from './models.js'
 import dining from '../modeling/dining.json' with {type:'json'}
@@ -41,10 +42,18 @@ function walk(...vertices) {
 }
 const door=uv(...places.find(p=>p.id==='library').entry)
 assert.equal(walk([130.8,121],door,[130.8,81.6]),2.08)
+assert.equal(walk([130.8,90],[135.9,90],[135.9,88.1]),2.08)
+assert(blocked(xy(135.9,86.5))&&blocked(xy(135.9,82.86)),'新书区坐凳和书架应阻挡步行')
 assert.equal(walk([130.8,90],[142,89],[142,79],[146,79],[146,74.6],[175,74.6]),2.08)
 assert.equal(walk([130.8,90],[120,89],[120,68],[128.2,68],[128.2,35],[131.6,35],[131.6,40],[163,40]),2.08)
 assert.equal(walk([-78,-175.9],[-94.5,-175.9]),4.86)
 assert(blocked(xy(131,79.3)) && blocked(xy(149.36,71.82)) && blocked(xy(135.4,24.77)))
+// Node skips decoding the GLB's embedded texture. Exercise the browser's asset branch too.
+const baySolids=[]
+buildLibrary({scene:new THREE.Scene(),models:{libraryBay:new THREE.Group()},solid:p=>baySolids.push(p),
+  surface:()=>{},label:()=>new THREE.Group()},places.find(p=>p.id==='library'))
+assert(baySolids.some(p=>pointIn(p,...xy(149.36,71.82))),'Blender 工位缺少碰撞体')
+assert(!baySolids.some(p=>pointIn(p,149.36,71.82)),'局部坐标在馆外产生了隐形工位')
 
 const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0),0,.69)
 function stepTest(id,x,z,runX,runZ,count) {

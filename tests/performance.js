@@ -5,7 +5,9 @@ import {pathToFileURL} from 'node:url'
 import {createHash} from 'node:crypto'
 import {chromium} from 'playwright-core'
 
-const [file='.work/performance/candidate.html',out='.work/performance/results']=process.argv.slice(2)
+const [file='.work/performance/candidate.html',out='.work/performance/results',mode]=process.argv.slice(2)
+assert(!mode||mode==='--cpu4x','expected --cpu4x or no mode')
+const cpuRate=mode?4:1
 mkdirSync(out,{recursive:true})
 const url=pathToFileURL(resolve(file)).href+'#verify'
 const browser=await chromium.launch({channel:'chrome',headless:true})
@@ -40,11 +42,6 @@ function summarize(values){
   }
 }
 
-async function prepare(page){
-  await page.evaluate(()=>{survey.action('goto','bridge');survey.manual(true);survey.advance(0)})
-  await page.waitForTimeout(80)
-}
-
 async function profile(page,name,frames=180,warmup=48){
   const result=await page.evaluate(async({name,frames,warmup})=>{
     const r=survey.renderer,water=survey.scene.children.find(o=>o.userData.placeId==='lake')
@@ -57,18 +54,25 @@ async function profile(page,name,frames=180,warmup=48){
       else counts.screen++
       return original(scene,camera)
     }
+    survey.action('goto','bridge')
     const startCamera=[+survey.camera.rotation.y.toFixed(4),+survey.camera.rotation.x.toFixed(4)]
     function waitFrame(){return new Promise(resolve=>requestAnimationFrame(resolve))}
-    for(let i=0;i<warmup;i++){await waitFrame();survey.action('look',[.29,0]);survey.advance(0)}
-    const intervals=[]
-    const drawTimes=[]
+    const intervals=[],drawTimes=[],longFrames=[]
     let previous=await waitFrame()
-    for(let i=0;i<frames;i++){
-      const current=await waitFrame()
+    for(let i=-warmup;i<frames;i++){
+      const {offscreen,cube}=counts
       const before=performance.now()
       survey.action('look',[.29,0]);survey.advance(0)
-      drawTimes.push(performance.now()-before)
-      intervals.push(current-previous)
+      const draw=performance.now()-before
+      // Pair the draw with the following frame boundary, including the first bridge view.
+      const current=await waitFrame(),interval=current-previous
+      if(interval>50||draw>50)longFrames.push({
+        frame:i,intervalMs:+interval.toFixed(2),drawMs:+draw.toFixed(2),
+        offscreen:counts.offscreen-offscreen,cube:counts.cube-cube,
+        visibility:document.visibilityState
+      })
+      intervals.push(interval)
+      drawTimes.push(draw)
       previous=current
     }
     r.render=original
@@ -77,9 +81,12 @@ async function profile(page,name,frames=180,warmup=48){
       name,waterVisible:water?.visible??null,
       position:[+actor.p[0].toFixed(2),+actor.y.toFixed(2),+actor.p[1].toFixed(2)],
       startCamera,endCamera:[+camera.rotation.y.toFixed(4),+camera.rotation.x.toFixed(4)],
-      counts:{...counts},intervals,drawTimes
+      counts:{...counts},intervals,drawTimes,longFrames
     }
   },{name,frames,warmup})
+  result.warmup=summarize(result.intervals.splice(0,warmup))
+  result.warmupDraw=summarize(result.drawTimes.splice(0,warmup))
+  assert.equal(result.intervals.length,frames)
   result.metrics=summarize(result.intervals)
   result.drawMetrics=summarize(result.drawTimes)
   result.intervals=result.intervals.map(v=>+v.toFixed(2))
@@ -88,13 +95,17 @@ async function profile(page,name,frames=180,warmup=48){
 }
 
 async function openCase(name,options){
-  const page=await browser.newPage(options)
+  const page=await browser.newPage({...options,offline:true})
   monitor(page)
+  if(cpuRate>1){
+    const cdp=await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:cpuRate})
+  }
   const started=Date.now()
   await page.goto(url)
   await page.waitForFunction(()=>!!window.survey,null,{timeout:60000})
   await page.evaluate(()=>survey.manual(true))
-  const load={wallMs:Date.now()-started,appMs:await page.evaluate(()=>Math.round(survey.ready))}
+  const load={wallMs:Date.now()-started,appMs:await page.evaluate(()=>Math.round(survey.ready)),stages:await page.evaluate(()=>survey.stages)}
   const device=await page.evaluate(()=>{
     const gl=survey.renderer.getContext()
     const ext=gl.getExtension('WEBGL_debug_renderer_info')
@@ -105,15 +116,13 @@ async function openCase(name,options){
       coarsePointer:matchMedia('(pointer:coarse)').matches
     }
   })
-  await prepare(page)
   const enabledA=await profile(page,name+'-mirror-on')
   await page.evaluate(()=>{survey.scene.children.find(o=>o.userData.placeId==='lake').visible=false})
-  await prepare(page)
   const disabled=await profile(page,name+'-mirror-off')
   await page.evaluate(()=>{survey.scene.children.find(o=>o.userData.placeId==='lake').visible=true})
-  await prepare(page)
   const enabledB=await profile(page,name+'-mirror-on-repeat')
-  const record={name,load,device,mirrorOn:[enabledA,enabledB],mirrorOff:disabled}
+  assert(enabledA.waterVisible&&enabledB.waterVisible&&disabled.waterVisible===false)
+  const record={name,cpuRate,load,device,mirrorOn:[enabledA,enabledB],mirrorOff:disabled}
   report.cases.push(record)
   await page.close()
   return record
@@ -121,7 +130,7 @@ async function openCase(name,options){
 
 try{
   await openCase('desktop',{viewport:{width:1366,height:820},deviceScaleFactor:1})
-  await openCase('touch-emulated',{viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true})
+  await openCase('touch-emulated',{viewport:{width:390,height:844},deviceScaleFactor:cpuRate>1?2:1,isMobile:true,hasTouch:true})
   assert.deepEqual(report.errors,[],'browser console/page errors')
   assert.deepEqual(report.requests,[],'unexpected network requests in offline run')
   report.complete=true

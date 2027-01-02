@@ -43,6 +43,7 @@ canvas.addEventListener('webglcontextlost',e=>{
 canvas.addEventListener('webglcontextrestored',()=>location.reload())
 const V=new T.Vector3()
 const eye=1.64
+const tour=['admin','library','lake','teaching','dorm1','canteen','basketball','track']
 const heading=(a,b)=>Math.atan2(b[0]-a[0],a[1]-b[1])
 const delta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 function routeRibbon(world,scene){
@@ -102,9 +103,18 @@ async function run(){
   const pickable=scene.children.filter(g=>g.userData.placeId!==undefined)
   const actor={p:[0,0],y:eye,yaw:0,pitch:0,flight:false,night:false}
   let path=[],target=null,remaining=0,lookUntil=0,stuck=0,walked=0
+  let tourIndex=-1,pause=0
   const ui=createUI({canvas,places,sources,map,action})
   function stop(){
+    tourIndex=-1;pause=0
     target=null;path=[];remaining=0;ribbon.advance(0);stuck=0
+  }
+  function navigate(id){
+    const next=route(actor.p,byId[id].stop)
+    if(!next?.length){stop();ui.toast('此处无法连通，请回到道路或从西门出发。');return}
+    target=id;path=next;lookUntil=0;stuck=0
+    remaining=path.reduce((d,b,i)=>d+dist(i?path[i-1]:actor.p,b),0)
+    ribbon.set(actor.p,path)
   }
   function face(point,y){
     actor.yaw=heading(actor.p,point)
@@ -184,20 +194,23 @@ async function run(){
       stop();locate(byId[value].stop);arrive(value)
       camera.zoom=1;camera.updateProjectionMatrix()
     }
+    if(type==='tour'){
+      home()
+      tourIndex=0
+      navigate(tour[0])
+    }
     if(type==='navigate'&&byId[value]){
       stop()
       if(actor.flight)land()
-      const next=route(actor.p,byId[value].stop)
-      if(!next){ui.toast('此处无法连通，请回到道路或从西门出发。');return}
-      target=value;path=next
-      lookUntil=0
-      remaining=path.reduce((d,b,i)=>d+dist(i?path[i-1]:actor.p,b),0)
-      ribbon.set(actor.p,path)
+      navigate(value)
     }
   }
   function step(dt) {
     const {forward,right,up,fast}=ui.input()
-    if(path.length){
+    if(pause>0){
+      pause-=dt
+      if(pause<=0)navigate(tour[++tourIndex])
+    }else if(path.length){
       let budget=dt*(fast?12:6.2)
       while(path.length&&budget>0){
         const next=path[0],d=dist(actor.p,next)
@@ -210,7 +223,14 @@ async function run(){
           budget-=d;path.shift();ribbon.advance(path.length)
           if(!path.length){
             const done=target
-            stop();arrive(done);ui.toast('已到达 · '+byId[done].name)
+            arrive(done)
+            if(tourIndex>=0&&tourIndex<tour.length-1){
+              pause=3
+              ui.toast('已到达 · '+byId[done].name+'　下一站 · '+byId[tour[tourIndex+1]].name)
+            }else{
+              ui.toast((tourIndex<0?'已到达':'游览结束')+' · '+byId[done].name)
+              stop()
+            }
           }
           continue
         }
@@ -268,7 +288,8 @@ async function run(){
       if(!visibleFrom(actor.p,actor.y,anchor,y,p.id))continue
       labels.push({id:p.id,distance:d,x:(V.x+1)*innerWidth*.5,y:(1-V.y)*innerHeight*.5})
     }
-    ui.update({x,z,yaw:actor.yaw,flight:actor.flight,night:actor.night,route:path,target,distance:remaining,labels,nearby})
+    ui.update({x,z,yaw:actor.yaw,flight:actor.flight,night:actor.night,route:path,target,distance:remaining,labels,nearby,
+      stage:tourIndex<0?'':(tourIndex+1)+'/'+tour.length})
     composite(actor.night)
   }
   home()

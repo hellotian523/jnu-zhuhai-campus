@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {model,rectangle} from './arch-model.js'
-import {rng} from './geo.js'
+import {rng,xy} from './geo.js'
 import {canvasTexture} from './art.js'
 
 function hedgeMaterial(){
@@ -38,10 +38,12 @@ export function gardens(ctx){
     for(let i=0;i<n;i++){
       const t=(i+.5)/n-.5,size=.94+random()*.1
       const u=x+(w>d?t*w:0),v=z+(d>=w?t*d:0)
-      clipped.push([u,base+h*size*.5,v,w>d?w/n+.045:w*size,h*size,d>=w?d/n+.045:d*size,c])
+      const y=ctx.groundHeightAt(...xy(u,v))
+      clipped.push([u,y+base+h*size*.5,v,w>d?w/n+.045:w*size,h*size+.06,d>=w?d/n+.045:d*size,c])
     }
   }
   function bush(u,v,r,base=0,color='#9dbe47'){
+    base+=ctx.groundHeightAt(...xy(u,v))
     m.post(u,base,v,.09,.48,'#695b49')
     round.push([u,base+.56*r,v,r,.58*r,r,color])
     m.solid(rectangle(u-r*.78,v-r*.78,u+r*.78,v+r*.78))
@@ -64,11 +66,12 @@ export function gardens(ctx){
     }
   }
   for(const x of [-181.7,-151.8])for(const z of [179,192,204]){
-    m.post(x,0,z,.046,3.2,'#364448')
-    m.post(x,0,z,.144,.44,'#26323d')
+    const floor=ctx.groundHeightAt(...xy(x,z))
+    m.post(x,floor,z,.046,3.2,'#364448')
+    m.post(x,floor,z,.144,.44,'#26323d')
     m.solid(rectangle(x-.18,z-.18,x+.18,z+.18))
     for(const sign of [-1,1]){
-      const y=sign<0?2.68:3.45
+      const y=floor+(sign<0?2.68:3.45)
       m.beam([x,y-.42,z],[x+.46*sign,y-.13,z],.05,.055,'#353d41')
       globes.push([x+.46*sign,y,z,.153,.153,.153,'#ffe7a0'])
     }
@@ -100,6 +103,8 @@ export function gardens(ctx){
     hedge(x,z,w,1.36,.45)
     for(let j=0;j<4;j++)bush(x+w*(.26-j*.18),z-1.24,.74+random()*.54)
   }
+  // B17 shows a clipped hedge on the east side, interrupted at the cross path.
+  for(const [v,length] of [[-19,72],[54,55],[100,15]])hedge(-132.9,v,1.2,length,1.15,'#507b33')
   m.finish()
   if(typeof document==='undefined')return
   const mat=hedgeMaterial()

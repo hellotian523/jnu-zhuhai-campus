@@ -12,10 +12,10 @@ function bookMaterial() {
   const g=canvas.getContext('2d')
   g.fillStyle='#504a42'
   g.fillRect(0,0,1600,400)
-  const palette=['#85969f','#8c5652','#ceb083','#4d7082','#d0ceb9','#858674','#49494a','#baa488','#e8e3dc','#994d41']
+  const palette=['#85969f','#8c5652','#ceb083','#4d7082','#d0ceb9','#858674','#49494a','#baa488','#e8e3dc','#994d41','#e6e2dc','#dddfe1','#c9ccd6']
   for(let y=0;y<400;y+=100) {
     for(let x=1;x<1595;) {
-      const w=7+Math.floor(12*random()),h=58+Math.floor(34*random())
+      const w=5+Math.floor(8*random()),h=64+Math.floor(29*random())
       const frameY=y+98-h
       g.fillStyle=palette[Math.floor(palette.length*random())]
       g.fillRect(x,frameY,w,h)
@@ -188,15 +188,23 @@ export function buildLibrary(ctx,p) {
   wall(144,67.57,157.64,68.07)
   for (const [x,z,x2,z2] of [[129.5,60.4,134.98,65.61],[135.03,60.46,141.72,65.61],[141.78,60.46,147.92,65.61],[148,60.46,155.9,65.61]])closedRoom(x,z,x2,z2)
   for (const [x,z,w,d] of [[143,42.18,27.32,.21],[157,21.64,55,.17],[178.39,74.65,.16,24.9],[161.75,87.09,33.54,.15]]) {
-    box(x,2.86,z,w,2.71,d,'#8ca9b6')
+    box(x,2.86,z,w,2.71,d,'#b5d6e4')
+    box(x,4.98,z,w+.04,.074,d+.04,porcelain)
     const count=Math.ceil(Math.max(w,d)/2.27)
     for(let i=0;i<=count;i++) {
       const xx=w>d?x+w*(i/count-.5):x, zz=d>w?z+d*(i/count-.5):z
       box(xx,2.79,zz,.19,2.94,.19,frame)
     }
   }
-  for(let k=0;k<11;k++)box(130.17+2.52*k,2.47,42.03,.39,3.47,.37,'#426682')
-  for(let k=0;k<13;k++)box(147.5+2.52*k,2.47,86.91,.39,3.47,.37,'#426682')
+  for(const [x0,z,count] of [[130.17,41.97,6],[131.1,21.84,11],[147.5,86.83,7]]){
+    for(let j=0;j<count;j++){
+      const x=x0+j*5.04
+      for(let i=0;i<8;i++){
+        const pleat=(k,y,w)=>[x+(k-4)*w,y,z+(k%2)*.105]
+        face(pleat(i,2.55,.109),pleat(i+1,2.55,.109),pleat(i+1,5.91,.073),pleat(i,5.91,.073),i%2?'#2f5797':'#537ab7')
+      }
+    }
+  }
   for(const [start,end] of [[129.2,185.8],[154,179.4]]) {
     const z=start===154?91.42:43.14
     windows([start,z],[end,z],floor+.23,3.33,'regular',Math.round((end-start)/4),1)
@@ -212,72 +220,106 @@ export function buildLibrary(ctx,p) {
     solid(rect(x-.32,z-.32,x+.32,z+.32))
   }
   // The rear and front reading areas are deliberately distinct, as in B02 and B03.
-  const wood='#b08355', warm='#d9bc91', seat='#a27950'
+  const wood='#c28b53', warm='#dfbc90', seat='#aa713f'
   const positions=[],uvs=[]
-  function shelf(x,z,width,depth,rows=5) {
+  function shelf(x,z,width,depth,rows=6,angle=0) {
     const y=floor
     const h=rows*.365+.15
-    box(x,y,z,width,h,depth,'#e4ddd0')
-    for(const side of [-1,1]) {
-      for(let j=0;j<rows;j++){
-        box(x,y+.09+j*.365,z+side*depth*.52,width,.047,.16,warm)
-        const yy=y+.14+j*.365, zz=z+side*(depth/2+.033)
-        const a=x-width/2+.061,b=x+width/2-.061
-        const lo=(j%4)*.25,hi=lo+.25
-        positions.push(a,yy,zz,b,yy,zz,b,yy+.31,zz,a,yy,zz,b,yy+.31,zz,a,yy+.31,zz)
-        uvs.push(0,lo,1,lo,1,hi,0,lo,1,hi,0,hi)
-      }
-      for(let j=0;j<=5;j++)box(x-width/2+.032+(width-.064)*j/5,y,z+side*(depth/2+.047),.046,h,.073,'#e4d7bf')
+    const c=Math.cos(angle),s=Math.sin(angle)
+    const point=(u,v)=>[x+u*c-v*s,z+u*s+v*c]
+    const board=(u,v,base,w,t,d,col)=>{
+      const [xx,zz]=point(u,v)
+      box(xx,base,zz,w,t,d,col,angle)
     }
-    solid(rect(x-width/2,z-depth/2-.08,x+width/2,z+depth/2+.08))
+    const edge=rows===3?porcelain:warm
+    board(0,0,y,width,h,depth,'#a7a39b')
+    board(0,0,y+h,width+.02,.032,depth+.14,edge)
+    for(const side of [-1,1]) {
+      board(side*width/2,0,y,.043,h,depth+.12,edge)
+      for(let j=0;j<rows;j++){
+        board(0,side*depth*.52,y+.09+j*.365,width,.047,.16,frame)
+        const yy=y+.14+j*.365,v=side*(depth/2+.033)
+        const [a,za]=point(-width/2+.04,v),[b,zb]=point(width/2-.04,v)
+        const lo=(j%4)*.25,hi=lo+.25
+        const u=width/5.28
+        positions.push(a,yy,za,b,yy,zb,b,yy+.31,zb,a,yy,za,b,yy+.31,zb,a,yy+.31,za)
+        uvs.push(0,lo,u,lo,u,hi,0,lo,u,hi,0,hi)
+      }
+      const bays=Math.round(width/.9)
+      for(let j=0;j<=bays;j++)board(-width/2+.032+(width-.064)*j/bays,side*(depth/2+.047),y,.046,h,.073,porcelain)
+    }
+    solid(rect(-width/2-.02,-depth/2-.08,width/2+.02,depth/2+.08).map(([u,v])=>point(u,v)))
   }
   function table(x,z,pc=false) {
-    if(pc && x===149.36 && z===71.82 && ctx.models?.libraryBay) return
     const w=3.43,d=1.39
-    box(x,floor+.739,z,w,.086,d,warm)
+    solid(rect(x-w/2,z-1.32,x+w/2,z+1.32))
+    if(pc && x===149.36 && z===71.82 && ctx.models?.libraryBay) {
+      const bay=ctx.models.libraryBay.clone(true)
+      bay.name='Library_PhotoComputerBay'
+      bay.position.set(x,0,z)
+      m.group.add(bay)
+      return
+    }
+    box(x,floor+.739,z,w,.086,d,pc?'#d1d6dd':warm)
+    box(x,floor+.37,z,w-.32,.37,.04,'#bcbcb2')
     for(const side of [-1,1]){
-      box(x+side*1.51,floor,z,.09,.74,1.23,'#c4c4b8')
+      box(x+side*1.51,floor,z,.11,.74,.21,'#c4c4b8')
+      box(x+side*1.51,floor,z,.11,.04,1.23,'#c4c4b8')
       for(const sx of [-1,1]) {
         const xx=x+.81*sx,zz=z+1.05*side
-        box(xx,floor+.42,zz,.54,.073,.53,seat)
-        box(xx,floor+.37,zz+.24*side,.54,.51,.067,wood)
-        for(const u of [-1,1])box(xx+.205*u,floor,zz,.063,.46,.41,seat)
+        box(xx,floor+.42,zz,.5,.051,.46,seat)
+        box(xx,floor+.761,zz+.237*side,.44,.112,.048,wood)
+        for(const u of [-1,1]){
+          const leg=xx+.208*u
+          box(leg,floor,zz-.19*side,.045,.43,.046,seat)
+          box(leg,floor,zz+.19*side,.045,.66,.046,seat)
+          box(leg,floor+.65,zz+.08*side,.057,.038,.31,wood)
+          beam([xx+.097*u,floor+.46,zz+.192*side],[xx+.134*u,floor+.8,zz+.237*side],.052,.037,wood)
+        }
         if(pc) {
-          box(xx,floor+.835,z+side*.3,.17,.21,.085,'#32393d')
+          box(xx+sx*.49,floor,z+side*.32,.32,.73,.65,frame)
+          box(xx+sx*.49,floor+.055,z+side*.653,.236,.48,.02,'#282931')
+          box(xx,floor+.825,z+side*.3,.33,.024,.21,'#32393d')
+          box(xx,floor+.849,z+side*.3,.17,.21,.085,'#32393d')
           box(xx,floor+.991,z+side*.31,.59,.38,.052,'#273844')
           box(xx,floor+1.017,z+side*.344,.54,.32,.015,'#739cae')
-          box(xx,floor+.835,z+side*.56,.43,.018,.14,'#4c5054')
+          box(xx,floor+.825,z+side*.56,.43,.018,.14,'#4c5054')
         }
       }
     }
     if(pc) {
-      box(x,floor+.75,z,w,.71,.065,'#386e9f')
-      box(x,floor+.75,z,.067,.71,d,'#3871af')
+      box(x,floor+.75,z,w,.71,.065,'#35539f')
+      box(x,floor+.75,z,.067,.71,d,'#375aa9')
+      box(x,floor+1.46,z,w,.028,.076,frame)
+      box(x,floor+1.46,z,.076,.028,d,frame)
     }
-    solid(rect(x-w/2,z-1.32,x+w/2,z+1.32))
   }
   box(131.2,floor,79.51,13.22,.98,1.67,'#b18f69')
   box(131.2,floor+.96,79.51,13.56,.095,1.78,'#ede0bd')
   solid(rect(124.42,78.62,137.98,80.4))
   sign('借阅台',131.2,2.64,80.38,2.56,.49,0,'#f8f3d9')
   for(let i=0;i<3;i++){
-    box(126.9+4.22*i,3.18,79.36,.16,.24,.08,'#4b4d50')
+    box(126.9+4.22*i,floor+1.055,79.36,.16,.24,.08,'#4b4d50')
     box(126.9+4.22*i,3.28,79.39,.67,.41,.09,'#3b474b')
   }
   sign('电子阅览室',143.75,5.04,79,2.71,.51,-Math.PI/2,'#f0f5ed','#326a86')
-  sign('图书阅览室（一）',128.84,5.04,35.08,3.38,.51,-Math.PI/2,'#f0f5ed','#326a86')
-  for(const [x,z] of [[123.1,84.8],[138.8,84.8]])shelf(x,z,4.62,.48,3)
-  for(const x of [122.57,139.32])shelf(x,92.17,3.65,.59,3)
+  sign('社会科学图书阅览室',128.84,5.04,35.08,3.38,.51,-Math.PI/2,'#f0f5ed','#326a86')
+  // B03-5: a shallow arc of three-tier displays and a low green ottoman beside the through aisle.
+  const displayX=135.9,displayZ=86.5
+  for(let i=-3;i<=3;i++){
+    const a=i*.4
+    shelf(displayX+3.64*Math.sin(a),displayZ-3.64*Math.cos(a),1.29,.44,3,a)
+  }
+  post(displayX,floor,displayZ,.73,.12,'#34322d')
+  post(displayX,floor+.12,displayZ,.92,.36,'#87c34d')
+  solid(rect(displayX-.92,displayZ-.92,displayX+.92,displayZ+.92))
+  for(const x of [127.2,135.2]){
+    for(const side of [-1,1])post(x+side*.56,4.9,79.54,.012,1.22,frame)
+    sign('服 务 台',x,4.67,79.54,1.56,.49,0,'#f1f3eb','#24618c')
+  }
   for(let r=0;r<5;r++)for(let j=0;j<4;j++)shelf(135.4+j*8.43,24.77+r*3.04,5.28,.72)
   for(let j=0;j<3;j++)for(let k=0;k<4;k++)table(167.4+6.4*j,25+k*4.41)
   for(let j=0;j<5;j++)for(let k=0;k<3;k++)table(149.36+j*6.1,71.82+5.6*k,true)
-  if(ctx.models?.libraryBay) {
-    const bay=ctx.models.libraryBay.clone(true)
-    bay.name='Library_PhotoComputerBay'
-    bay.position.set(149.36,0,71.82)
-    m.group.add(bay)
-    ctx.solid(rect(147.645,70.5,151.075,73.14))
-  }
   const books=new THREE.BufferGeometry()
   books.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
   books.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2))
@@ -285,9 +327,6 @@ export function buildLibrary(ctx,p) {
   m.group.add(new THREE.Mesh(books,bookMaterial()))
   for(const side of [-1,1]){
     const x=center+side*7.14
-    post(x,floor,96.89,1.01,.42,'#87b743')
-    post(x,floor+.41,96.89,.41,.69,'#b7d453')
-    solid(rect(x-1,95.89,x+1,97.89))
     box(x,6.05,90.96,.39,4.39,.46,porcelain)
   }
   for(let j=0;j<31;j++) {
@@ -300,7 +339,11 @@ export function buildLibrary(ctx,p) {
     box(x,floor+.002,(72.5+z)/2,.015,.003,z-72.5,'#b3a998')
   }
   for(const [x0,z0,n,r] of [[132,24,10,4],[147,69,6,4],[121,65,4,3]]){
-    for(let j=0;j<n;j++)for(let k=0;k<r;k++)box(x0+j*5.45,6.02,z0+k*4.83,2.39,.086,.39,'#fff4da')
+    for(let j=0;j<n;j++)for(let k=0;k<r;k++){
+      const x=x0+j*5.45,z=z0+k*4.83
+      box(x,6.02,z,2.39,.086,.45,'#929498')
+      box(x,6.01,z,2.28,.015,.24,'#fffdf3')
+    }
   }
   for(const [x,z,w,d] of [[129.55,61.85,17.74,15.42],[157.89,32.2,55.1,19.43],[161.53,77.5,33.81,18.59]]){
     for(let i=1;i<w;i+=1.3)box(x-w/2+i,floor+.002,z,.011,.003,d,'#baa992')

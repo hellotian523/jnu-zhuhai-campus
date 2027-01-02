@@ -187,6 +187,12 @@ for(const p of places)if(p.id!=='gate')walk(byId.gate.entry,p.entry,'西门到'+
 for(const p of places)if(p.entry!==p.stop)walk(byId.gate.entry,p.stop,'西门到门前 '+p.id)
 for(const q of [[130.8,90],[142,79],[146,74.6],[128.2,35]])walk(byId.library.entry,xy(...q),'图书馆 '+q)
 assert.equal(byId.biomed.confidence,'合理推断')
+for(let i=0;i<4;i++){
+  const [x,z]=xy(-161,220.88+i*.4)
+  ray.set(new T.Vector3(x,1,z),new T.Vector3(0,-1,0))
+  assert(Math.abs(ray.intersectObject(scene.getObjectByName('admin'),true)[0].point.y-world.height(x,z))<.001)
+}
+assert(!world.clear(xy(-161,223),xy(-161,227)),'行政楼弧形门厅应封闭')
 for(const id of ['researchN','researchS','biomed']){
   const {x,z,height}=byId[id]
   ray.set(new T.Vector3(x,160,z),new T.Vector3(0,-1,0))

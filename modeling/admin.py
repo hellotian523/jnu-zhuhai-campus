@@ -26,15 +26,10 @@ def campus_local(point):
     return u - CX, v - CZ
 
 
-def face_mesh(mesh, points, material_name):
-    verts = points
-    mesh.geometry(verts, [list(range(len(verts)))], material_name)
-
-
 scene("JNU Zhuhai | Administration exterior")
 palette()
 for spec in [
-    ("AdminGlass", "356b8d", .19, .13), ("LobbyGlass", "557e88", .28, .08),
+    ("AdminGlass", "1f5c8d", .24, .13), ("LobbyGlass", "304b56", .35, .08),
     ("AdminFrame", "9da9aa", .42, .3), ("Fascia", "d2d2c9", .55),
     ("EntryStone", "8a8d89", .72), ("EntryStep", "b1a69a", .78),
     ("OfficeLite", "6a9bac", .27, .06), ("OfficeShade", "385b70", .3, .05),
@@ -51,185 +46,105 @@ shell.finish()
 
 facade = Mesh("Admin_Facade")
 
-# The southern elevation is the one shown in A02. The front edge follows the
-# slight bearing of the two OSM outline vertices rather than a flat guess.
-left, right = -43.11, 46.1
-front_slope = (.64 - (-.29)) / (right - left)
+# The entrance faces the west drive, towards negative local Z.
+left, right = poly[1][0], poly[2][0]
+front_slope = (poly[2][1] - poly[1][1]) / (right - left)
 
 def front_z(x):
-    return -.29 + (x - left) * front_slope
+    return poly[1][1] + (x - left) * front_slope
 
-# Window schedule and floor divisions are estimated from the frontal image.
-# Recessed, individually separated panes retain the white mullion rhythm and
-# follow the three visible folds in the OSM footprint.
-def window_bay(ax, az, bx, bz, bay_count, bay_index, y, row, skip_center=False):
+# A02 photo 3 shows white piers, compact windows above two wider lower rows.
+def office_wing(a, b, bays):
+    ax, az = a
+    bx, bz = b
     dx, dz = bx - ax, bz - az
     length = math.hypot(dx, dz)
     ux, uz = dx / length, dz / length
-    nx, nz = -uz, ux
-    bay_width = length / bay_count
-    centre_t = (bay_index + .5) * bay_width
-    cx, cz = ax + ux * centre_t, az + uz * centre_t
-    if skip_center and abs(cx) < 9.2:
-        return
-    # A02 shows broad white pilasters between compact paired windows.  The
-    # previous revision filled almost the entire bay and read as a curtain wall.
-    pane_w = bay_width / 3 - .92
-    pane_h = 1.04
-    for col in range(3):
-        offset = (col - 1) * bay_width / 3
-        for subrow in range(2):
-            px = cx + ux * offset + nx * .12
-            pz = cz + uz * offset + nz * .12
-            py = y + .34 + subrow * 1.46
-            facade.box(px, py, pz, pane_w, pane_h, .28,
-                       "OfficeLite" if (row + col + subrow) % 5 == 0 else "AdminGlass",
-                       math.atan2(uz, ux))
+    pitch = length / bays
+    def panel(t, y, w, h, projection, paint):
+        facade.box(ax + ux*t, y, az + uz*t, w, h, projection*2, paint, math.atan2(uz, ux))
+    for i in range(bays):
+        t = (i + .5) * pitch
+        panel(i*pitch, .08, .38, 24.26, .37, "Pearl")
+        for row in range(6):
+            y = row * 4.05 + (.44 if row < 2 else .93)
+            w = pitch - (.54 if row < 2 else 1.38)
+            h = 3.08 if row < 2 else 1.96
+            panel(t, y, w, h, .092, "OfficeShade" if (i+row)%4 else "OfficeLite")
+            for side in (-1, 1):
+                panel(t+side*w/6, y-.015, .074, h+.03, .126, "Pearl")
+            panel(t, y+h-.46, w+.046, .075, .132, "Pearl")
+            panel(t, y-.13, w+.13, .15, .26, "Pearl")
+    panel(length/2, 7.86, length-.1, .32, .51, "Porcelain")
+    panel(length/2, 24.14, length-.1, .38, .5, "Porcelain")
 
-front_segments = [
-    ((-43.11, -.29), (46.10, .64), 11, True),
-    ((-69.23, -22.76), (-43.11, -.29), 4, False),
-    ((46.10, .64), (63.41, -19.76), 3, False),
-    ((63.41, -19.76), (77.30, -4.70), 2, False),
-]
-for row in range(6):
-    y = .35 + row * 4.05
-    for (a, b, bays, skip_center) in front_segments:
-        for col in range(bays):
-            window_bay(*a, *b, bays, col, y, row, skip_center)
-
-# Tall blue glazed centre, assembled from panes with narrow gaps. Exact spacing
-# is not published, so the grid is kept restrained and its dimensions estimated.
-for row in range(7):
-    for col in range(7):
-        x = -8.05 + col * 2.68
-        y = .56 + row * 3.36
-        facade.box(x, y, front_z(x) + .08, 2.04, 2.78, .28,
-                   "AdminGlass" if (row + col) % 5 else "OfficeLite")
-facade.finish(.012)
+front_segments = [(poly[0], poly[1], 8), (poly[1], (-9,front_z(-9)), 8),
+                  ((9,front_z(9)), poly[2], 9), (poly[2], poly[3], 6), (poly[3], poly[4], 5)]
+for a,b,bays in front_segments:
+    office_wing(a,b,bays)
+for row in range(12):
+    for col in range(10):
+        x = -8.1 + col * 1.8
+        facade.box(x, .025+row*2.06, front_z(x)-.12, 1.767, 2.025, .32,
+                   "AdminGlass", math.atan(front_slope))
+facade.box(0, 24.68, front_z(0), 18.2, .43, 1.42, "Porcelain", math.atan(front_slope))
+facade.finish()
 
 lobby = Mesh("Near_CurvedLobby")
-# Build the rounded entry hall as one connected, thin curved shell. The material
-# changes form the visible vertical mullions and horizontal rails without
-# overlapping geometry. This half-round silhouette is measured from A02.
-N = 192
-angles = [math.pi + math.pi * i / N for i in range(N + 1)]
-levels = [.62, .74, 3.55, 3.67, 5.70, 5.82, 7.62, 7.74]
-outer_r, inner_r = 14.4, 14.28
-verts, faces, paints = [], [], []
-stride = N + 1
-layer_size = len(levels) * stride
-
-for radius in (outer_r, inner_r):
-    for y in levels:
-        verts.extend((radius * math.cos(a), y, radius * math.sin(a)) for a in angles)
-
-def wall_index(side, row, step):
-    return side * layer_size + row * stride + step
-
-for side in (0, 1):
-    for row in range(len(levels) - 1):
-        for step in range(N):
-            faces.append([wall_index(side, row, step), wall_index(side, row, step + 1),
-                          wall_index(side, row + 1, step + 1), wall_index(side, row + 1, step)])
-            if row in (0, 2, 4, 6) or step % 8 == 0:
-                paints.append("AdminFrame")
-            else:
-                paints.append("LobbyGlass" if row < 4 else "AdminGlass")
-
-# Close the curved glass shell at both ends and its ground edge. The top edge
-# meets the canopy so the feature remains a single connected architectural form.
-for row in range(len(levels) - 1):
-    faces.append([wall_index(0, row, 0), wall_index(1, row, 0),
-                  wall_index(1, row + 1, 0), wall_index(0, row + 1, 0)])
-    paints.append("AdminFrame")
-    faces.append([wall_index(0, row, N), wall_index(1, row, N),
-                  wall_index(1, row + 1, N), wall_index(0, row + 1, N)])
-    paints.append("AdminFrame")
-for step in range(N):
-    faces.append([wall_index(0, 0, step), wall_index(0, 0, step + 1),
-                  wall_index(1, 0, step + 1), wall_index(1, 0, step)])
-    paints.append("EntryStone")
-
-# The canopy is a thick annular fascia. Its inner edge shares the curved wall's
-# top ring, avoiding detached roof strips and keeping the roof read from below.
-roof_radii = (13.70, outer_r, 15.35)
-roof_levels = (7.74, 8.12)
-roof_base = len(verts)
-roof_stride = N + 1
-roof_level_size = len(roof_radii) * roof_stride
-for y in roof_levels:
-    for radius in roof_radii:
-        for i, a in enumerate(angles):
-            if y == roof_levels[0] and radius == outer_r:
-                verts.append(verts[wall_index(0, len(levels) - 1, i)])
-            else:
-                verts.append((radius * math.cos(a), y, radius * math.sin(a)))
-
-def roof_index(top, ring, step):
-    return roof_base + top * roof_level_size + ring * roof_stride + step
-
-for top in (0, 1):
-    for ring in range(len(roof_radii) - 1):
-        for step in range(N):
-            faces.append([roof_index(top, ring, step), roof_index(top, ring, step + 1),
-                          roof_index(top, ring + 1, step + 1), roof_index(top, ring + 1, step)])
-            paints.append("Fascia" if top == 0 else "Pearl")
-for step in range(N):
-    faces.append([roof_index(0, 2, step), roof_index(0, 2, step + 1),
-                  roof_index(1, 2, step + 1), roof_index(1, 2, step)])
-    paints.append("Pearl")
-for ring in (0, 1):
-    for end_step in (0, N):
-        faces.append([roof_index(0, ring, end_step), roof_index(0, ring + 1, end_step),
-                      roof_index(1, ring + 1, end_step), roof_index(1, ring, end_step)])
-        paints.append("Pearl")
-lobby.geometry(verts, faces, paints)
+# A02 shows a grey drum with a narrow upper window band above glazed doors.
+angles = [math.pi * i / 64 for i in range(65)]
+levels = [.002,.61,4.13,5.21,6.73,8.32,8.37,8.68,8.81]
+bands = ["EntryStone","LobbyGlass","EntryStone","OfficeShade","EntryStone","EntryStone","Frame","Fascia"]
+verts,faces,paints = [],[],[]
+for i,y in enumerate(levels):
+    r = 15 if i<6 else 15.95
+    d = 12.1 if i<6 else 13.05
+    start = len(verts)
+    verts.extend((r*math.cos(a), y, .35-d*math.sin(a)) for a in angles)
+    if i:
+        for j in range(len(angles)):
+            a,b = start+j,start+(j+1)%len(angles)
+            faces.append([a-len(angles),b-len(angles),b,a])
+            paints.append(bands[i-1])
+faces.extend([list(range(len(angles))),list(range(start,len(verts)))])
+lobby.geometry(verts,faces,paints+["EntryStone","Fascia"])
+for i,a in enumerate(angles[::2]):
+    x,z = 15*math.cos(a), .35-12.1*math.sin(a)
+    if i%4 == 0 and i != 16:
+        lobby.lathe(x,z,[(.01,.31),(8.2,.31)],"EntryStone",12)
+    else:
+        lobby.box(x,.58,z,.104,3.61,.12,"AdminFrame",a)
+        lobby.box(x,5.16,z,.13,1.66,.14,"Frame",a)
 lobby.finish()
 
 entry = Mesh("Near_EntryApproach")
-# The official image shows an elevated landing and a broad, shallow stair.
-entry.box(0, 0, -12.63, 12.6, .6, 4.16, "EntryStone")
+# Match the walkable landing and four treads registered in arch-admin.js.
+profile = [(0,-10.55),(0,-16.32)]
 for i in range(4):
-    # Slightly overlap each tread in depth to keep beveled edges watertight.
-    entry.box(0, i * .16, -17.93 + i * .92, 12.6, .16, 1.0, "EntryStep")
+    profile.extend([((i+1)*.15, -16.32+i*.4), ((i+1)*.15, -15.92+i*.4)])
+profile[-1] = (.6,-10.55)
+entry.loft([[(x,y,z) for y,z in profile] for x in (-6.3,6.3)], "EntryStep", "EntryStone")
+entry.box(0, 4.18, -12.7, 12.76, .34, 6.1, "Fascia")
+entry.box(0, 4.51, -12.7, 12.85, .09, 6.15, "Frame")
 for sign in (-1, 1):
-    entry.box(sign * 5.95, .6, -13.95, .3, 3.8, .3, "Pearl")
+    entry.lathe(sign*5.95,-13.95,[(.59,.24),(4.21,.24)],"EntryStone")
+    entry.box(sign*.13, 1.42, -11.78, .046, .69, .13, "Silver")
 entry.finish()
 
 roof = Mesh("Near_RoofLattice")
-# The image shows one nearly continuous white roof trellis.  Keep the three
-# wings, then bridge the two short gaps so the rhythm reads as one structure.
-roof_sections = [
-    (-58.0, -10.5, .712, 24.0),
-    (-20.0, 13.0, .20, 14.0),
-    (0.0, 30.5, 0.0, 20.0),
-    (20.0, 13.0, -.20, 14.0),
-    (56.0, -8.5, -.865, 24.0),
-]
-for x0, z0, angle, half_len in roof_sections:
-    ux, uz = math.cos(angle), math.sin(angle)
-    px, pz = -uz, ux
-    for side in (-1, 1):
-        a = (x0 - half_len * ux + 4.3 * side * px, 27.0,
-             z0 - half_len * uz + 4.3 * side * pz)
-        b = (x0 + half_len * ux + 4.3 * side * px, 27.0,
-             z0 + half_len * uz + 4.3 * side * pz)
-        roof.beam(a, b, .48, .55, "Porcelain")
-    count = int(half_len // 4) * 2 + 1
-    for i in range(count):
-        t = -half_len + i * 4
-        a = (x0 + t * ux - 4.3 * px, 27.4, z0 + t * uz - 4.3 * pz)
-        b = (x0 + t * ux + 4.3 * px, 27.4, z0 + t * uz + 4.3 * pz)
-        roof.beam(a, b, .38, .46, "Pearl")
-    for i in range(count):
-        t = -half_len + i * 4
-        for side in (-1, 1):
-            a = (x0 + t * ux + 4.3 * side * px, 24.0,
-                 z0 + t * uz + 4.3 * side * pz)
-            b = (x0 + t * ux + 4.3 * side * px, 27.4,
-                 z0 + t * uz + 4.3 * side * pz)
-            roof.beam(a, b, .32, .36, "Porcelain")
+# Follow the front parapet so the lattice does not project from the rear courtyard.
+for (ax,az),(bx,bz),bays in front_segments[:4]:
+    dx,dz = bx-ax,bz-az
+    length = math.hypot(dx,dz)
+    def at(t,y,d):
+        return (ax+dx*t-dz*d/length,y,az+dz*t+dx*d/length)
+    for d in (.48,8.44):
+        roof.beam(at(.01,27.13,d),at(.99,27.13,d),.41,.51,"Porcelain")
+    for i in range(bays+1):
+        t = .02+.96*i/bays
+        roof.beam(at(t,27.33,.29),at(t,27.33,8.6),.33,.36,"Porcelain")
+        for d in (.48,8.44):
+            roof.beam(at(t,24.22,d),at(t,27.08,d),.31,.35,"Porcelain")
 roof.finish()
 
 print("ADMIN_PLACEMENT", json.dumps({"rawOrigin": ORIGIN, "yawDegrees": -18.85,

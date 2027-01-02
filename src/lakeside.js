@@ -51,12 +51,17 @@ export function lakeWater(scene) {
   water.position.y=-.91
   water.material.uniforms.night=nightValue
   const render=water.onBeforeRender
-  let previous=-Infinity
+  let nextMirror=0
   water.onBeforeRender=function(renderer,sc,camera){
     const canMirror=renderer.capabilities.isWebGL2&&renderer.extensions.has('EXT_color_buffer_float')&&camera.position.y<135&&Math.hypot(camera.position.x,camera.position.z-220)<300
     water.material.uniforms.mirror.value=canMirror?1:0
     const t=performance.now()
-    if(canMirror&&t-previous>32){previous=t;render.call(this,renderer,sc,camera)}
+    if(canMirror&&t>=nextMirror){
+      render.call(this,renderer,sc,camera)
+      // Slow reflections must leave time for normal frames even if they already took 32 ms.
+      const end=performance.now()
+      nextMirror=Math.max(t+32,end+Math.min(40,2*(end-t)))
+    }
   }
   scene.add(water)
   return {mesh:water,update(t){water.material.uniforms.time.value=t}}

@@ -6,11 +6,14 @@ const blenderYaw=-18.85*Math.PI/180
 
 export function administration(ctx,place) {
   if(ctx.models?.admin){
-    // Blender uses the photographed shell and the measured OSM footprint. Keep the
-    // browser's existing solid/step registration so navigation remains unchanged.
+    // OSM omits the lobby. Match the curved plinth and canopy columns in admin.py.
     const collision=model(ctx,place.id)
     const poly=place.poly.map(collision.local)
     collision.solid(poly)
+    collision.solid(Array.from({length:65},(_,i)=>[
+      -161+15.12*Math.cos(Math.PI*i/64),237.35-12.22*Math.sin(Math.PI*i/64)
+    ]))
+    for(const x of [-166.95,-155.05])collision.solid(rectangle(x-.24,222.81,x+.24,223.29))
     collision.surface(rectangle(-167.3,222.28,-154.7,226.45),.6)
     collision.steps(-161,222.28,12.6,4,.4,.15,-1,'#a79080')
     ctx.scene.remove(collision.group)
