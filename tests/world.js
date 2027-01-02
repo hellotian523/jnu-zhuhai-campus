@@ -3,7 +3,8 @@ import {buildWorld} from '../src/world.js'
 import {visibleFrom} from '../src/navigation.js'
 import {byId,places,water,bridge,features,roads} from '../src/campus.js'
 import {sources} from '../src/sources.js'
-import {dist,interp,xy,pointIn,along} from '../src/geo.js'
+import {terrainGrade,westRampPosition} from '../src/terrain.js'
+import {dist,interp,xy,uv,pointIn,along} from '../src/geo.js'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import './blocks.js'
@@ -18,6 +19,29 @@ for(const s of sources){
   assert(new URL(s.url).protocol==='https:'&&s.date&&s.trust&&s.use&&s.title,s.id)
 }
 assert.equal(Object.keys(byId).length,places.length)
+assert.equal(terrainGrade(-396.35,35.12),0,'西门坡道从校门标高起步')
+assert(terrainGrade(-360.41,47.69)<1&&terrainGrade(-360.41,47.69)>terrainGrade(...byId.gate.entry),'西门入口道路应从低处开始上坡')
+assert(terrainGrade(-94.82,140.61)>3.9,'西门坡道接入校内核心高程')
+assert.equal(terrainGrade(0,100),0,'西门坡道不得抬高远离道路的校园')
+assert(westRampPosition(...byId.gate.entry).distance<8,'西门入口应连接到映射求知路')
+assert(westRampPosition(...byId.gate.entry).progress<.12,'西门入口应位于求知路低端')
+let previousGrade=-1
+for(let i=0;i<=20;i++){
+  const grade=terrainGrade(-396.35+301.53*i/20,35.12+105.49*i/20)
+  assert(grade>=previousGrade-.02,'西门坡道沿线高程应连续上升')
+  previousGrade=grade
+}
+const mappedWestRoad=roads.find(r=>r.id==='w154533948').points.slice().reverse()
+let mappedGrade=-1
+for(let i=1;i<mappedWestRoad.length;i++){
+  const samples=Math.ceil(dist(mappedWestRoad[i-1],mappedWestRoad[i])/1.5)
+  for(let k=0;k<=samples;k++){
+    const grade=terrainGrade(...interp(mappedWestRoad[i-1],mappedWestRoad[i],k/samples))
+    assert(grade>=mappedGrade-.03,'完整求知路中心线坡度应连续上升')
+    mappedGrade=grade
+  }
+}
+assert(mappedGrade>3.9,'求知路内侧端应接近场景坡度峰值')
 const align=JSON.parse(readFileSync('evidence/alignment.json'))
 assert.equal(align.samples.length,21)
 assert(align.samples.slice(4,13).every(p=>p.offset_m<6))
@@ -92,8 +116,31 @@ function walk(a,b,title){
   check(dist(a,b)<.005,'未抵达 '+title)
   total++
 }
+const basketballCourts=[...Array.from({length:9},(_,i)=>[-108.35+i%3*19.65,51.1+Math.floor(i/3)*33.1]),[-237,-121],[-217,-121]]
+for(const [u,v] of basketballCourts){
+  const court=xy(u,v)
+  assert(Math.abs(world.height(...court)-1)<.01,'篮球场面应处于比跑道高约一米的平台 '+[u,v])
+}
+for(const u of [-143.5,-137.2,-130.9,-124.55,-117.8])
+  assert(world.height(...xy(u,88.7))>=-0.01,'主篮球场入口坡道应连续贴地 '+u)
+const mainCourt=xy(-88.7,84.2),westCourt=xy(-217,-121)
+const mainCourtRoute=route(byId.track.entry,mainCourt),westCourtRoute=route(byId.track.entry,westCourt)
+assert(mainCourtRoute?.length,'操场至主篮球场应可走通')
+assert(westCourtRoute?.length,'操场至西侧篮球场应可走通')
+assert(mainCourtRoute.some(q=>{const [u,v]=uv(...q);return u>=-143.5&&u<=-117.8&&Math.abs(v-88.7)<=2.8}),'主组路线应穿过实体篮球场坡道')
+assert(westCourtRoute.some(q=>{const [u,v]=uv(...q);return u>=-208&&u<=-187&&Math.abs(v+121)<=2.1}),'西侧组路线应穿过实体篮球场坡道')
+for(const [u,v] of basketballCourts)walk(byId.track.entry,xy(u,v),'操场至篮球场 '+[u,v])
 let prev=[-387.4,38.31]
 const visits=['gate','lake','admin','library','teaching','dorm1','canteen','gym','track','bridge','pavilion','north']
+const gateAdmin=route(byId.gate.entry,byId.admin.entry)
+assert(gateAdmin?.length,'西门到行政楼路线应可达')
+const gateAdminLevels=[world.height(...byId.gate.entry),...gateAdmin.map(p=>world.height(...p))]
+assert(Math.max(...gateAdminLevels)>1.25,'西门至行政楼导航必须实际经过明显爬升段')
+assert(Math.max(...gateAdminLevels)>gateAdminLevels[0]+1.5,'西门至行政楼路线应沿求知路实际爬升')
+assert(Math.abs(gateAdminLevels.at(-1)-world.height(...byId.admin.entry))<.01,'行政楼终点应落在可达门前平台')
+assert(gateAdmin.some(q=>westRampPosition(...q).progress>.5&&westRampPosition(...q).distance<15),'西门至行政楼路线应沿求知路继续上坡')
+assert(gateAdminLevels.some((h,i)=>i>0&&h-gateAdminLevels[i-1]>.08),'西门至行政楼导航应包含连续上坡高程变化')
+for(let i=1;i<gateAdmin.length;i++)assert(world.clear(gateAdmin[i-1],gateAdmin[i]),'西门上坡导航段地面连续')
 for(const id of visits){
   walk(prev,byId[id].entry,id);prev=byId[id].entry
 }

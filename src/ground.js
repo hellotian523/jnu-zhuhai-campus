@@ -4,6 +4,7 @@ import {areas,features,water,places} from './campus.js'
 import {clamp,lerp,rng,yaw,pointIn,segmentSq,touches} from './geo.js'
 import {canvasTexture,plane} from './art.js'
 import {surfaceNoise,paving} from './paving.js'
+import {terrainGrade} from './terrain.js'
 
 const verts=areas.map(p=>[...p,p[0]])
 function rise(x,z){
@@ -19,7 +20,7 @@ function elevationAt(x,z) {
   return lerp(lerp(g[j][i],g[j][i+1],u-i),lerp(g[j+1][i],g[j+1][i+1],u-i),v-j)
 }
 export function hill(x,z) {
-  return Math.max(0,elevationAt(x,z)-20)*rise(x,z)
+  return Math.max(Math.max(0,elevationAt(x,z)-20)*rise(x,z),terrainGrade(x,z))
 }
 export function terrain(scene){
   const n=246,rand=rng(17),colors=[],pos=[],index=[]

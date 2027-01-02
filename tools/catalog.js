@@ -58,7 +58,7 @@ const report=[
   '# 暨南大学珠海校区 · 证据库',
   '本目录由项目独立整理。取材于校方公开信息、开放地图和可核验的实景记录。图片只索引来源，配图均为本项目绘制。最近集中查阅为 2026-12-30 至 2026-12-31，资料发布日与照片拍摄日可能不同。',
   '**'+sites.length+' 个可检索地点**，其中楼宇、分翼和长廊 '+structures.length+' 条，另有西门及 '+outdoors.length+' 个室外地点。实验楼按 A、B、C 分列，酒店与裙房、科研楼与低翼各合为一条。共享基座不重复计算。按地点身份和相对位置，已确认 '+counts.已确认+' 处，合理推断 '+counts.合理推断+' 处。字段级未知项独立列出。',
-  '[结构化地点、占地多边形和来源表](catalog.json) · [来源登记](#来源登记) · [实景与图版索引](photos.md) · [冲突与未知项](unknowns.md) · [地图校准](alignment.json) · [许可和坐标](DATA-LICENSE.md)',
+  '[结构化地点、占地多边形和来源表](catalog.json) · [来源登记](#来源登记) · [实景与图版索引](photos.md) · [冲突与未知项](unknowns.md) · [全校复检汇总](audit-full.md) · [地图校准](alignment.json) · [许可和坐标](DATA-LICENSE.md)',
   '[教学与生活区核对](blocks.md) · [科技园与配套](extension.md) · [道路、水系和建筑原始矢量](osm.json) · [道路铺装](paving.json) · [区域高程](elevation.json)',
   '![由 OSM 及人工控制点绘制的北向校区图](map.png)',
   '## 如何读表',

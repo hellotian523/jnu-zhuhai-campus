@@ -1,5 +1,6 @@
 import {areas,roads,water,bridge,pier,byId,bounds,map} from './campus.js'
 import {pointIn,touches,dist,segmentSq,box,interp,closest,rect,yaw,xy} from './geo.js'
+import {terrainGrade,westRampPosition} from './terrain.js'
 
 export const radius=.31
 const buildings=map.buildings.map(({id,poly})=>({id,poly,extent:box(poly),height:byId[id].height}))
@@ -65,7 +66,7 @@ export function createWorld(){
     return false
   }
   function height(x,z) {
-    let y=0
+    let y=terrainGrade(x,z)
     for(const s of floors.get(x,z)) if(pointIn(s.poly,x,z))
       y=Math.max(y,typeof s.level==='number'?s.level:s.level(x,z))
     if(segmentSq(...bridge,x,z)<1.76**2)y=archLevel(x,z)
@@ -159,6 +160,10 @@ export function navigatorFor(world) {
   function route(start,end) {
     if(world.blocked(...start)||world.blocked(...end))return null
     if(dist(start,end)<12&&world.clear(start,end))return [end]
+    const rampStart=westRampPosition(...start),rampEnd=westRampPosition(...end)
+    const followWestRamp=rampStart.distance<18&&rampStart.progress<.18&&
+      (rampEnd.distance>18||rampEnd.progress>rampStart.progress+.12)&&
+      world.height(...end)>world.height(...start)+.25
     const first=node(start),last=node(end)
     if(first<0||last<0)return null
     const tx=last%stride,tz=Math.floor(last/stride)
@@ -167,7 +172,7 @@ export function navigatorFor(world) {
     function push(i,g,from) {
       const dx=tx-i%stride,dz=tz-Math.floor(i/stride)
       cost[i]=g;parent[i]=from
-      const f=g+11*Math.sqrt(dx*dx+dz*dz)
+      const f=g+(followWestRamp?1:11)*Math.sqrt(dx*dx+dz*dz)
       let k=heap.length
       while(k>0){
         const j=(k-1)>>1
@@ -202,6 +207,16 @@ export function navigatorFor(world) {
           let b=Math.min(a+20,path.length-1)
           for(;b>a+1;b--){
             if(!world.clear(path[a],path[b],radius+.03))continue
+            if(followWestRamp){
+              const steps=Math.ceil(dist(path[a],path[b])/2)
+              let previous=westRampPosition(...path[a]).progress,aligned=true
+              for(let k=1;k<=steps;k++){
+                const q=interp(path[a],path[b],k/steps),ramp=westRampPosition(...q)
+                if(ramp.progress<.55&&(ramp.distance>7.8||ramp.progress<previous-.025)){aligned=false;break}
+                previous=ramp.progress
+              }
+              if(!aligned)continue
+            }
             if(b-a<=5||[.2,.4,.6,.8].every(t=>world.nearRoad(...interp(path[a],path[b],t),.65)))break
           }
           simple.push(path[b]);a=b
@@ -213,7 +228,13 @@ export function navigatorFor(world) {
       for(let j=0;j<8;j++){
         const k=i+offsets[j],bit=1<<j
         if((edgeBad[i]&bit)||grade(k)<0)continue
-        const newCost=g+cellCost[k]*(j<4?1:Math.SQRT2)
+        let stepCost=grade(k)
+        if(followWestRamp){
+          const [x,z]=coords(k),ramp=westRampPosition(x,z)
+          if(ramp.progress>rampStart.progress-.015&&ramp.progress<.55)
+            stepCost=ramp.distance<7.4?1:32
+        }
+        const newCost=g+stepCost*(j<4?1:Math.SQRT2)
         if(newCost>=cost[k])continue
         if(!(edgeOk[i]&bit)){
           const b=coords(k)

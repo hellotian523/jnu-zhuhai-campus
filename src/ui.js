@@ -284,7 +284,7 @@ export function createUI({canvas,places,sources,map,action}) {
     $('hint').hidden = !!view.target || !panel.hidden || !$('help').hidden
     hintTimer=setTimeout(()=>$('hint').hidden=true,8500)
   }
-  function close() {
+  function close(focusTarget) {
     if (document.activeElement===search) search.blur()
     hud.classList.remove('panel','help','big')
     $('guide').setAttribute('aria-expanded','false')
@@ -292,9 +292,10 @@ export function createUI({canvas,places,sources,map,action}) {
     search.value=''
     $('hint').hidden=true
     if (big) expand(false)
+    if (focusTarget && !hud.hidden) focusTarget.focus({preventScroll:true})
   }
   function expand(open) {
-    if (open) close()
+    if (open) close($('map-toggle'))
     big=open
     hud.classList.toggle('big',big)
     const title = big ? '收起校园地图' : '展开校园地图'
@@ -305,7 +306,7 @@ export function createUI({canvas,places,sources,map,action}) {
     lastMap=-Infinity
   }
   function run(type, value) {
-    close()
+    close(canvas)
     controls.release()
     canvas.focus({preventScroll:true})
     action(type,value)
@@ -389,7 +390,8 @@ export function createUI({canvas,places,sources,map,action}) {
     if (next?.matches('button')) next.focus()
     else if (e.code==='ArrowUp') search.focus()
   }
-  $('close-panel').onclick=$('guide-close').onclick=close
+  $('close-panel').onclick=()=>close(canvas)
+  $('guide-close').onclick=()=>close($('guide'))
   $('fly').onclick=()=>run('fly')
   $('overview').onclick=()=>run('overview')
   $('time').onclick=()=>run('night')
@@ -419,7 +421,9 @@ export function createUI({canvas,places,sources,map,action}) {
   function shortcut(e) {
     if (e.code==='Tap' || e.code==='Canvas' || e.code==='Escape') {
       if (hud.hidden && e.code!=='Canvas') {$('clean').click(); return true}
-      if (big || !panel.hidden || !$('help').hidden) {close(); return true}
+      if (big) {close($('map-toggle')); return true}
+      if (!panel.hidden) {close(canvas); return true}
+      if (!$('help').hidden) {close($('guide')); return true}
       if (e.code==='Escape' && view.target) {run('stop'); return true}
       return false
     }
@@ -435,7 +439,7 @@ export function createUI({canvas,places,sources,map,action}) {
     return true
   }
   const controls=bindInput(canvas,action,shortcut,()=>{
-    if (!panel.hidden || !$('help').hidden || big) close()
+    if (!panel.hidden || !$('help').hidden || big) close(canvas)
     $('hint').hidden=true
     if (view.target) action('stop')
   })

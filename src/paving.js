@@ -3,6 +3,7 @@ import {roads} from './campus.js'
 import {xy,yaw,rng,dist,along} from './geo.js'
 import {canvasTexture} from './art.js'
 import layers from '../evidence/paving.json' with {type:'json'}
+import {terrainGrade} from './terrain.js'
 
 let tile
 // A seamless noise tile shared by stone, bitumen, plaster, bark and lawn shaders.
@@ -45,7 +46,11 @@ function topography(polygons,y,depth){
     shapes.push(shape)
   }
   const geom=depth?new T.ExtrudeGeometry(shapes,{depth,bevelEnabled:false}):new T.ShapeGeometry(shapes)
-  return geom.rotateX(-Math.PI/2).translate(0,y-depth,0)
+  geom.rotateX(-Math.PI/2).translate(0,y-depth,0)
+  const pos=geom.attributes.position
+  for(let i=0;i<pos.count;i++)pos.setY(i,pos.getY(i)+terrainGrade(pos.getX(i),pos.getZ(i)))
+  pos.needsUpdate=true
+  return geom
 }
 
 export function paving(scene){

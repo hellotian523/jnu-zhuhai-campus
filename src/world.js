@@ -9,10 +9,13 @@ import {gardens} from './gardens.js'
 import {label} from './art.js'
 import {createWorld,navigatorFor} from './navigation.js'
 import {features,mainPlaces,blockPlaces,extensionPlaces} from './campus.js'
+import {buildBoundary} from './site.js'
+import {terrainGrade} from './terrain.js'
 
 export function buildWorld(models,scene=new T.Scene()){
   const world=createWorld()
-  const ctx={scene,features,models,label,solid:world.solid,surface:world.surface}
+  const ctx={scene,features,models,label,solid:world.solid,surface:world.surface,groundHeightAt:terrainGrade}
+  buildBoundary(ctx)
   buildLandmarks({...ctx,places:mainPlaces})
   buildBlocks({...ctx,places:blockPlaces})
   buildExtension({...ctx,places:extensionPlaces})

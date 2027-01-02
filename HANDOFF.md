@@ -1,5 +1,21 @@
 # 珠海校区漫游交接
 
+## 2027-01-02 · 接管 v10 源码检查点
+
+接管基线 main 与 GitHub 均为 36dcd9a。旧验证进程已结束。根目录 index.html 为 v8，candidate-v10.html 为 3,185,970 字节，重建 SHA-256 `7bdab05190f3dd86275045943beeb016f454e35897b31d839f7b3ebf85dfb27d`。保留 v10 作诊断基线，因机位穿地和目录混图不提升为首页。
+
+接管时 20 处修改、10 个新增文件，均未暂存。modeling/README.md 无差异，最近提交 dea6d2c。
+
+| 范围 | 已接管文件和用途 |
+|---|---|
+| evidence/ | README.md、catalog.json、blocks.json、blocks.md、photos.md、unknowns.md、audit-buildings.md、audit-sports.md 更新 B03、B27、运动区与未知项。新增 audit-{boundary,full,interaction,landscape,performance,roads}.md 专项记录。 |
+| src/ | 新增 site.js、terrain.js，ground.js、navigation.js、paving.js、world.js 接坡度、寻路和围栏，sports.js 增球门、网、灯和平台，arch-data.js 补行政楼来源，lakeside.js 调水面，ui.js 修键盘焦点。 |
+| tests/ 和 tools/ | world.js 加爬坡和 11 场实走，walk.js 与 promote.js 改为指定八段，新增 ui.js、performance.js，catalog.js 链接汇总。 |
+
+复跑 npm run check 通过，43 地点、30 结构、48 来源 ID、88 路线、308914 步。核实 .work/v10 下 walk、views、interiors、performance 四份报告与成品同哈希，八段 1783.763 m、49 段 577.46 m、36 机位，均无脚本错误与外网请求。原 UI 无哈希，另跑 ui-recheck，前后校验同一 HTML，29 项通过。实走截图应有 23 张且齐全，另混有旧路线 02-lake、03-admin、04-library、08-gym、approach-gym，保留原目录。逐图缩览发现 admin 在铺装下方、entryCourt 被遮挡，篮球场边悬空，详见 evidence/audit-full.md。
+
+下一轮在新目录验证三处用户实地纠错，重点复核铺装、地形碰撞、围栏开口和运动区。P0 查植被、边界及长帧，P1 逐栋与馆内照片，P2 道路与湖区，P3 交互和路线，P4 细节。真机、精确标高、岗亭、行政楼背面和室内、家具数量仍待证据。遇 401、503 或限流先报原文，暂停相应网络工作等用户处理，旧重试建议失效。
+
 ## 2027-01-01 · 第八版图书馆工位集成检查点
 
 图书馆电子阅览室坐标 `(149.36, 71.82)` 的一组四座电脑工位已由 Blender 5.3.1 重建并替换原程序化桌椅。资产 `modeling/library-bay.glb` 含 17 个对象、11,708 个三角面，SHA-256 为 `4a8f3f746e64c007c18f0233d9166e194caf00a769eea3a883934703491c4bcb`。木纹为代码生成纹理，原始参考图仍只存本机研究目录。`modeling/check.py --skills` 通过，所有 QA 组无错误和跳过项。

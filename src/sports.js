@@ -1,10 +1,19 @@
 import * as T from 'three'
 import {model,rectangle} from './arch-model.js'
-import {xy,rect,yaw} from './geo.js'
+import {xy,uv,rect,yaw,clamp} from './geo.js'
 import {canvasTexture,grain,plane} from './art.js'
 
 const chalk='#faf7e6',teal='#327760',red='#ba5f4b',blue='#376a83'
-function sportingSurface(ctx,id,u,v,w,d,style,angle=0) {
+const basketballRise=1.0
+function groundY(ctx,u,v) {
+  if(typeof ctx.groundHeightAt!=='function')return 0
+  const y=ctx.groundHeightAt(...xy(u,v))
+  if(!Number.isFinite(y))throw new Error(`Invalid ground height at ${u}, ${v}`)
+  return y
+}
+function sportingSurface(ctx,id,u,v,w,d,style,angle=0,surfaceY=null) {
+  const [x,z]=xy(u,v)
+  if(surfaceY!==null)ctx.surface(rect(x,z,w,d,yaw+angle),surfaceY)
   if(typeof document==='undefined')return
   const sx=w>=80?1024:512,sy=d>=120?2048:512
   const map=canvasTexture(sx,sy,(c,width,height)=>{
@@ -23,7 +32,7 @@ function sportingSurface(ctx,id,u,v,w,d,style,angle=0) {
         c.fillStyle=r>40?red:'#4e8750';c.beginPath()
         c.roundRect(-r,-r-42,r*2,84+2*r,r);c.fill()
       }
-      c.lineWidth=.137
+      c.lineWidth=.065
       for(let i=0;i<=8;i++){
         const r=36.4+i*1.16
         c.beginPath();c.roundRect(-r,-r-42,r*2,84+2*r,r);c.stroke()
@@ -37,7 +46,7 @@ function sportingSurface(ctx,id,u,v,w,d,style,angle=0) {
       }
       c.fillStyle='#568c51';c.fillRect(-33,-52,66,104)
       for(let i=0;i<12;i+=2){c.fillStyle='#619552';c.fillRect(-33,-52+104*i/12,66,104/12)}
-      c.lineWidth=.21
+      c.lineWidth=.11
       c.strokeRect(-33,-52,66,104);circle(0,0,9.15);line(-33,0,33,0)
       for(const direction of [-1,1]){
         c.save();c.scale(1,direction)
@@ -80,9 +89,30 @@ function sportingSurface(ctx,id,u,v,w,d,style,angle=0) {
     }
     grain(c,width,height,13,15)
   })
-  const mesh=plane(ctx.scene,map,...xy(u,v),w,d,.024,yaw+angle,id)
+  const mesh=plane(ctx.scene,map,x,z,w,d,surfaceY===null?.024:surfaceY+.024,yaw+angle,id)
   mesh.material.polygonOffset=true
   mesh.material.polygonOffsetFactor=-1
+}
+function accessRamp(ctx,u0,u1,v,width=4.2) {
+  const points=[[u0,v-width/2],[u1,v-width/2],[u1,v+width/2],[u0,v+width/2]].map(([u,w])=>xy(u,w))
+  const start=groundY(ctx,u0,v),end=groundY(ctx,u1,v)+basketballRise
+  const level=(x,z)=>{
+    const u=uv(x,z)[0],t=clamp((u-u0)/(u1-u0),0,1),smooth=t*t*(3-2*t)
+    return start+(end-start)*smooth
+  }
+  ctx.surface(points,level)
+  const verts=[]
+  for(const [u,w] of [[u0,v-width/2],[u1,v-width/2],[u1,v+width/2],[u0,v+width/2]]){
+    const [x,z]=xy(u,w)
+    verts.push([x,level(x,z)+.035,z])
+  }
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(verts.flat(),3))
+  geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals()
+  const mesh=new T.Mesh(geometry,new T.MeshLambertMaterial({color:'#b7ae9d',side:T.DoubleSide}))
+  mesh.name='Inferred_Basketball_Access_Ramp'
+  mesh.userData.placeId='basketball'
+  ctx.scene.add(mesh)
 }
 function net(m,x,z,w,h,depth,angle=0){
   const c=Math.cos(angle),s=Math.sin(angle)
@@ -99,7 +129,9 @@ function net(m,x,z,w,h,depth,angle=0){
 }
 function football(ctx) {
   const m=model(ctx,'track',xy(-184.6,21.4))
-  sportingSurface(ctx,'track',-184.6,21.4,94,178,'track')
+  const trackBase=groundY(ctx,-184.6,21.4)
+  m.group.position.y=trackBase
+  sportingSurface(ctx,'track',-184.6,21.4,94,178,'track',0,trackBase)
   // User field check: the sports zone has tall floodlight columns around the
   // track. Keep them outside the running lanes and separate from the goalposts.
   for (const [x,z] of [[-49,-79],[-49,79],[49,-79],[49,79],[-20,-84],[20,-84],[-20,84],[20,84]]) {
@@ -108,17 +140,32 @@ function football(ctx) {
     m.box(x,13.03,z,.34,.08,.58,'#b7c1bd')
     m.solid(rect(x,z,.28,.28))
   }
-  for(const sign of [-1,1]){
-    for(const s of [-1,1]){
-      m.post(s*3.66,0,sign*52,.072,2.44,chalk)
-      m.beam([s*3.66,2.44,sign*52],[s*3.66,.04,sign*53.75],.062,.062,chalk)
-      m.solid(rect(s*3.66,sign*52.86,.16,1.8))
+  function goal(x,z,width,height,depth,angle=0){
+    const c=Math.cos(angle),s=Math.sin(angle)
+    const point=(side,y,back=0)=>[x+side*c+back*s,y,z+side*s-back*c]
+    const half=width/2
+    for(const side of [-half,half]){
+      m.post(...point(side,0),.072,height,chalk)
+      m.beam(point(side,height),point(side,.04,-depth),.062,.062,chalk)
+      m.solid(rect(x+side*c,z+side*s,.16,depth,angle))
     }
-    m.box(0,2.4,sign*52,7.44,.13,.13,chalk)
-    for(let k=-16;k<=16;k++)m.beam([k*.222,2.42,sign*52],[k*.222,.05,sign*53.68],.018,.017,chalk)
-    for(let k=1;k<12;k++)m.box(0,2.44-.2*k,sign*(52+.14*k),7.32,.019,.02,chalk)
-    m.solid(rect(0,sign*53.55,7.32,.25))
+    m.beam(point(-half,height),point(half,height),.065,.065,chalk)
+    for(let i=0;i<=Math.round(width*4);i++){
+      const side=width*i/Math.round(width*4)-half
+      m.beam(point(side,height-.02),point(side,.05,-depth),.018,.018,chalk)
+    }
+    for(let i=1;i<Math.round(depth*6);i++){
+      const back=-depth*i/Math.round(depth*6)
+      m.beam(point(-half,.05,back),point(half,.05,back),.018,.018,chalk)
+    }
   }
+  for(const sign of [-1,1]){
+    goal(0,sign*52,7.32,2.44,1.68)
+  }
+  // The athletics department says three goal frames are provided. The third
+  // appears to be a portable small-sided goal in its photo; its exact position
+  // is not published, so this indicative placement is recorded as inferred.
+  goal(27,0,3.66,1.83,1.2,Math.PI/2)
   for(let i=0;i<7;i++){
     const x=-53.2-i*.94
     m.box(x,0,18,.94,.245*(i+1),75,'#b5b5a9')
@@ -128,9 +175,18 @@ function football(ctx) {
   m.finish()
 }
 function basketball(ctx) {
-  const m=model(ctx,'basketball')
-  for(const [u,v] of [...Array.from({length:9},(_,i)=>[-108.35+i%3*19.65,51.1+Math.floor(i/3)*33.1]),[-237,-121],[-217,-121]]){
-    sportingSurface(ctx,'basketball',u,v,19.7,33.15,'basket')
+  const courts=[...Array.from({length:9},(_,i)=>[-108.35+i%3*19.65,51.1+Math.floor(i/3)*33.1]),[-237,-121],[-217,-121]]
+  if(courts.length!==11)throw new Error(`Expected 11 outdoor courts, got ${courts.length}`)
+  // The mapped footway reaches the west side of the main court block. The
+  // continuous 1 m access ramp is inferred from that line and the user's
+  // confirmed level difference. The west pair uses the existing service path.
+  accessRamp(ctx,-143.5,-117.8,88.7,5.6)
+  accessRamp(ctx,-187,-208,-121)
+  for(const [u,v] of courts){
+    const m=model(ctx,'basketball')
+    const courtBase=groundY(ctx,u,v)+basketballRise
+    m.group.position.y=courtBase
+    sportingSurface(ctx,'basketball',u,v,19.7,33.15,'basket',0,courtBase)
     for(const dir of [-1,1]){
       m.box(u,0,v+dir*14.76,.27,3.27,.22,blue)
       m.box(u,0,v+dir*14.76,.46,1.46,.4,'#457580')
@@ -143,18 +199,40 @@ function basketball(ctx) {
         const a=2*Math.PI*i/10,b=2*Math.PI*(i+1)/10
         m.beam([u+.225*Math.cos(a),3.05,v+dir*12.5+.225*Math.sin(a)],[u+.225*Math.cos(b),3.05,v+dir*12.5+.225*Math.sin(b)],.041,.041,'#bb5029')
       }
+      for(let i=0;i<10;i++){
+        const a=2*Math.PI*i/10,b=2*Math.PI*(i+1)/10
+        const upper=[u+.215*Math.cos(a),3.03,v+dir*12.5+.215*Math.sin(a)]
+        const lower=[u+.12*Math.cos(a),2.62,v+dir*12.5+.12*Math.sin(a)]
+        m.beam(upper,lower,.014,.014,'#f4f1e8')
+        for(const t of [.34,.67]){
+          const radius=.215*(1-t)+.12*t,y=3.03-.41*t
+          m.beam([u+radius*Math.cos(a),y,v+dir*12.5+radius*Math.sin(a)],[u+radius*Math.cos(b),y,v+dir*12.5+radius*Math.sin(b)],.012,.012,'#f4f1e8')
+        }
+      }
       m.solid(rect(u,v+dir*14.76,.49,.46))
     }
+    m.finish()
   }
+  // The west pair is separated by only 0.3 m. This narrow raised connector
+  // preserves walkable continuity between the two court surfaces.
+  const connector=model(ctx,'basketball')
+  const connectorY=groundY(ctx,-227,-121)+basketballRise
+  connector.group.position.y=connectorY
+  connector.box(-227,0,-121,.8,.06,33.15,'#b9b5aa')
+  connector.surface(rect(-227,-121,.8,33.15),connectorY)
+  connector.finish()
   // Four shared columns light the main 3×3 court block. The two west courts
   // remain on their own perimeter so the poles do not occupy court surfaces.
   for (const [x,z] of [[-127,35],[-71,35],[-127,124],[-71,124]]) {
-    m.post(x,0,z,.12,11.5,'#86989a')
-    m.box(x,11.5,z,.56,.1,.2,'#d9d2b7')
-    m.box(x,11.36,z,.3,.07,.5,'#b7c1bd')
+    const m=model(ctx,'basketball')
+    m.group.position.y=groundY(ctx,x,z)+basketballRise
+    m.post(x,0,z,.12,9,'#86989a')
+    m.beam([x,8.35,z],[x+.72,8.8,z],.065,.065,'#86989a')
+    m.box(x+.84,8.8,z,.42,.11,.18,'#d9d2b7')
+    m.box(x+.84,8.66,z,.24,.065,.4,'#b7c1bd')
     m.solid(rect(x,z,.24,.24))
+    m.finish()
   }
-  m.finish()
 }
 function pool(ctx) {
   const m=model(ctx,'pool',xy(-71,-20))

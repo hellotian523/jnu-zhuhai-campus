@@ -24,10 +24,10 @@ export function lakeWater(scene) {
       uniform sampler2D tDiffuse;
       uniform float time,night,mirror;
       float wave(vec2 p){
-        return sin(p.y*7.1+p.x*1.3+sin(p.x*2.1+time)*1.4+time*1.6)*.46+
-          sin(p.y*11.8-p.x*2.62+sin(p.x*3.9)*1.2-time*1.94)*.28+
-          sin(p.x*7.3+p.y*19.7+sin(p.y*3.3-time*.44)*2.1+time*1.5)*.17+
-          sin(p.x*16.5-p.y*35.9+sin(p.x*7.2-time)*2.8-time*2.36)*.09;
+        return sin(p.y*7.1+p.x*1.3+sin(p.x*2.1+time)*1.4+time*1.6)*.13+
+          sin(p.y*11.8-p.x*2.62+sin(p.x*3.9)*1.2-time*1.94)*.065+
+          sin(p.x*7.3+p.y*19.7+sin(p.y*3.3-time*.44)*2.1+time*1.5)*.04+
+          sin(p.x*16.5-p.y*35.9+sin(p.x*7.2-time)*2.8-time*2.36)*.02;
       }
       void main(){
         vec2 p=pos.xz;
@@ -36,12 +36,12 @@ export function lakeWater(scene) {
         vec3 normal=normalize(vec3(wave(p+.27)*.089,1.,w*.16));
         float glint=pow(max(0.,dot(normal,normalize(eye+normalize(vec3(-.8,.65,.6))))),195.);
         float fresnel=pow(1.-max(0.,dot(normal,eye)),3.);
-        vec2 uv=vUv.xy/max(.001,vUv.w)+normal.xz*vec2(.053,.09);
+        vec2 uv=vUv.xy/max(.001,vUv.w)+normal.xz*vec2(.026,.045);
         vec3 hue=mix(vec3(.043,.224,.215),vec3(.015,.057,.088),night);
         vec3 sky=mix(vec3(.25,.55,.72),vec3(.043,.095,.19),night);
         vec3 reflection=mix(sky,texture2D(tDiffuse,clamp(uv,vec2(.002),vec2(.998))).rgb,mirror);
         vec3 col=mix(hue*(1.+w*.19),reflection,.32+.39*fresnel);
-        col+=vec3(.99,.94,.84)*glint*(1.-.7*night);
+        col+=vec3(.99,.94,.84)*glint*.38*(1.-.7*night);
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }`

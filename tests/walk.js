@@ -82,7 +82,7 @@ try{
   await page.keyboard.press('Escape')
   await page.keyboard.press('Home')
   await page.evaluate(()=>survey.manual())
-  const visits=['lake','admin','library','teaching','dorm1','canteen','gym']
+  const visits=['admin','library','lake','teaching','dorm1','canteen','basketball','track']
   report.start=(await state()).p
   let count=1
   for(const id of visits){
@@ -124,7 +124,7 @@ try{
     assert(Math.abs(moved-first.remaining)<.01,'移动距离异常 '+id)
     const labels=await page.locator('.pin:visible').allTextContents()
     assert(labels.includes(byId[id].name),'目标标签未显示 '+id)
-    if(id!=='lake')assert.deepEqual(labels,[byId[id].name],'入口显示遮挡后的标签 '+id)
+    if(!['lake','basketball','track'].includes(id))assert.deepEqual(labels,[byId[id].name],'入口显示遮挡后的标签 '+id)
     const entry={id,name:byId[id].name,start:before.p,end:end.s.p,labels,metres:+moved.toFixed(3),simulatedFrames:frame.n+end.n+1,routeClickMs:delay,collisions:frame.collisions,trace:frame.trace}
     report.route.push(entry);save()
     console.log(id,moved,delay)

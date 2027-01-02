@@ -10,7 +10,7 @@ export const archData = [
     id: 'admin', feature: 'w538784851', name: '行政楼', x: -231.22, z: 182.06,
     height: 26, entry: [-224.41, 159.02], kind: '行政', aliases: ['白宫', '办公楼'],
     description: '从西门进校后位于求知路右侧。白色折翼环抱前庭，楼中央的蓝玻璃幕墙下伸出弧形门厅。',
-    confidence: '已确认', interior: '门前平台可达，室内分间未知。', sources: ['A02', 'A04', 'M01'],
+    confidence: '已确认', interior: '门前平台可达。校方照片可核对一楼大厅局部，其余室内分间未知。', sources: ['A02', 'A04', 'B27', 'M01'],
     levels: '正面约 6 层，后翼待核', facade: '白色折翼、蓝色幕墙、屋面白色格架、弧形灰色门厅。', note: 'OSM 缺门厅弧线，按校区地图和正面照片补足。白宫作检索别名。'
   },
   {
