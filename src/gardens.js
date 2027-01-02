@@ -55,7 +55,7 @@ export function gardens(ctx){
     hedge(x,z,w-.31,d-.31,.32,'#618d36',.55)
   }
   // A02, photos 3 and 6. The trim pattern is estimated from the visible garden axes.
-  for(const [x,w] of [[-203,44],[-171.8,8.3],[-161,6],[-126.9,48]]){
+  for(const [x,w] of [[-203,44],[-171.8,8.3],[-161,6],[-129.9,42]]){
     hedge(x,173.6,w,1.08,.54,'#82b13b')
     hedge(x,207.6,w,1.12,.52,'#658a32')
     for(const side of [-1,1])hedge(x+side*(w-.93)/2,190.6,.92,33.14,.51)
@@ -93,7 +93,9 @@ export function gardens(ctx){
       bush(u+1.78,center===13?112.6:115.2,1.18,.65)
     }
     for(let j=0;j<4;j++)bush(-77+4*j,-176+sign*19,1.45,0,j%2?'#c39c51':'#8eac3e')
-    hedge(-73,-176+sign*15.4,26,.92,.49)
+    // M02 w1243376544 passes across the gym forecourt at two different angles.
+    const end=sign<0?-79:-77
+    hedge((end-60)/2,-176+sign*15.4,-60-end,.92,.49)
   }
   for(const [x,z] of [[-321,144],[-321,180],[-314,146],[-314,177],[-331,141],[-331,182]]){
     for(let j=0;j<5;j++)bush(x+random()*5,z+random()*3-1,1+random()*.62,0,'#688940')

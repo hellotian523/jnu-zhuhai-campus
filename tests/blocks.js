@@ -68,6 +68,8 @@ function stepTest(id,x,z,runX,runZ,count) {
 }
 stepTest('library',130.94,114.94,0,.344,13)
 stepTest('gym',-134.8+44.46,-175.9,.355,0,27)
+assert.equal(height(places.find(p=>p.id==='gym').entry),4.86,'体育馆入口应落在上平台')
+for(const side of [-1,1])assert(blocked(xy(-134.8+43.68,-175.9+side*6.05)),'体育馆雨棚柱缺碰撞')
 const {u,v,steps,run,rise,front,floor}=dining
 assert.equal(walk([u,-141],[u,-158.6]),floor+steps*rise)
 assert.equal(walk([u,-158.6],[u,-141]),0)

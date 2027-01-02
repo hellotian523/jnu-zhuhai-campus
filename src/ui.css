@@ -57,7 +57,8 @@ h1 span { display:inline-block; padding-left:12px; margin-left:12px; border-left
 #results { padding:7px }
 #results button { width:100%; min-height:45px; justify-content:start; padding:9px 11px; text-align:left; gap:10px; font-weight:600 }
 #results button svg { height:18px; width:18px; color:var(--jade) }
-#results #tour { background:#e3f1e8; color:var(--jade); border-radius:10px }
+#results button:not([data-id]) { background:#e3f1e8; color:var(--jade); border-radius:10px; margin-bottom:4px }
+#results button:not([data-id]):hover { background:#cde8d9 }
 #results button small { margin-left:auto; padding-left:8px; color:#57726e; font-weight:400; white-space:nowrap; font-variant-numeric:tabular-nums }
 #results p { color:#506c68; padding:9px 12px; font-size:13px }
 #detail { padding:18px; line-height:1.7; user-select:text; -webkit-user-select:text }

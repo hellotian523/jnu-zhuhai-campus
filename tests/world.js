@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import {buildWorld} from '../src/world.js'
 import {visibleFrom} from '../src/navigation.js'
-import {byId,places,water,bridge,features,roads} from '../src/campus.js'
+import {byId,places,water,bridge,features,roads,lakeLoop,map} from '../src/campus.js'
 import {sources} from '../src/sources.js'
 import {terrainGrade,westRampPosition} from '../src/terrain.js'
 import {dist,interp,xy,uv,pointIn,along,touches,segmentSq} from '../src/geo.js'
-import {paving} from '../src/paving.js'
+import {paving,crossings} from '../src/paving.js'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import './blocks.js'
@@ -109,6 +109,10 @@ for(const id of ['admin','labA','labB','labC','teaching','gym','canteen','center
 for(const id of ['dorm1','dorm2','dorm3','dorm4','dorm5','dorm6','dorm7','dorm8','dorm9']){
   const p=byId[id]
   assert(!world.clear(p.entry,[p.x,p.z]),'公寓外墙 '+id)
+  const link=roads.find(r=>r.kind==='path'&&r.points.at(-1)===p.entry)
+  assert(link&&world.clear(...link.points),'公寓门前接道 '+id)
+  const street=roads.find(r=>r.name===(Number(id.slice(4))<=4?'莘园路':'兰蕙路'))
+  assert(street.points.some((b,i)=>i&&segmentSq(street.points[i-1],b,...link.points[0])<.001),'公寓接道落点 '+id)
 }
 for(const [x,z] of [[0,200],[-32,190],[38,206],xy(-71,-20),[125,158]]){
   assert(world.isWater(x,z),'水面保护 '+[x,z])
@@ -120,6 +124,33 @@ for(let i=0;i<=100;i++){
   const a=interp(...bridge,i/100)
   check(!world.blocked(...a),'桥面 '+i)
 }
+// Check actual road axes independently of the navigator's ability to detour.
+const interrupted=[]
+let roadMetres=0
+for(const r of roads){
+  let a=r.points[0],length=0
+  for(const b of r.points.slice(1)){
+    const end=world.move(a,b[0]-a[0],b[1]-a[1],false)
+    if(dist(end,b)>.001){
+      interrupted.push(r.id||uv(...r.points[0]).map(Math.round).join(','))
+      break
+    }
+    length+=dist(a,b);a=end
+  }
+  if(dist(a,r.points.at(-1))<.001&&length)roadMetres+=length
+}
+// See evidence/audit-roads.md for crop, boundary and building conflicts.
+assert.deepEqual(interrupted.sort(),['w154533953','w198205006','w542358846','w598166066','w908127845',
+  'w954223730','w954223731','w954223738','w954223744','w1352688017','w1558546522',
+  '-287,296','-286,296','-183,-216'].sort())
+assert.deepEqual(lakeLoop[0],lakeLoop.at(-1))
+assert(lakeLoop.some(p=>p===bridge[1]))
+for(const [u,v,w,a] of crossings){
+  const end=t=>xy(u+a*t,v+(1-a)*t)
+  assert(world.clear(end(-w/2),end(w/2)),'斑马线受阻 '+[u,v])
+}
+assert(plan.lights.every(([x,z])=>!world.isWater(x,z)),'路灯落水')
+console.log({clearAxes:roads.length-interrupted.length,roadMetres:+roadMetres.toFixed(2),crossings:crossings.length})
 let total=0,metres=0,points=0
 function walk(a,b,title){
   const path=route(a,b)
@@ -142,12 +173,14 @@ function walk(a,b,title){
   check(dist(a,b)<.005,'未抵达 '+title)
   total++
 }
+assert.equal(map.parking.length,2)
+for(const p of map.parking)walk(byId.gate.entry,p,'停车标注 '+p)
 const basketballCourts=[...Array.from({length:9},(_,i)=>[-108.35+i%3*19.65,51.1+Math.floor(i/3)*33.1]),[-237,-121],[-217,-121]]
 for(const [u,v] of basketballCourts){
   const court=xy(u,v)
   assert(Math.abs(world.height(...court)-1)<.01,'篮球场面应处于比跑道高约一米的平台 '+[u,v])
 }
-for(const [a,b,v] of [[-143.5,-117.8,88.7],[-187,-208,-121]]){
+for(const [a,b,v] of [[-141.5,-117.8,88.7],[-187,-208,-121]]){
   for(let i=1;i<20;i++){
     const p=xy(a+(b-a)*i/20,v)
     ray.ray.origin.set(p[0],5,p[1])

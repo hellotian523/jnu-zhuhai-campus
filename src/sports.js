@@ -136,7 +136,7 @@ function football(ctx) {
   sportingSurface(ctx,'track',-184.6,21.4,94,178,'track',0,trackBase)
   // User field check: the sports zone has tall floodlight columns around the
   // track. Keep them outside the running lanes and separate from the goalposts.
-  for (const [x,z] of [[-49,-79],[-49,79],[49,-79],[49,79],[-20,-84],[20,-84],[-20,84],[20,84]]) {
+  for (const [x,z] of [[-53,-79],[-53,79],[49,-79],[49,79],[-20,-84],[20,-84],[-20,84],[20,84]]) {
     m.post(x,0,z,.14,13.2,'#86989a')
     m.box(x,13.2,z,.62,.12,.22,'#d9d2b7')
     m.box(x,13.03,z,.34,.08,.58,'#b7c1bd')
@@ -169,9 +169,10 @@ function football(ctx) {
     for(const z of [-26,26])goal(sign*33,z,3.66,1.83,1.2,-sign*Math.PI/2)
   }
   for(const z of [-8,44]){
-    for(let i=-10;i<=10;i++)m.post(-49.4,0,z+1.1*i,.035,1.04,'#929e9f')
-    for(const y of [.23,.52,.81,1.03])m.box(-49.4,y,z,.054,.045,22,'#b6bfc0')
-    m.solid(rect(-49.4,z,.09,22))
+    const rail=-47.55 // Keep the mapped footway clear between the stands and track.
+    for(let i=-10;i<=10;i++)m.post(rail,0,z+1.1*i,.035,1.04,'#929e9f')
+    for(const y of [.23,.52,.81,1.03])m.box(rail,y,z,.054,.045,22,'#b6bfc0')
+    m.solid(rect(rail,z,.09,22))
   }
   for(let i=0;i<7;i++){
     const x=-53.2-i*.94
@@ -187,7 +188,7 @@ function basketball(ctx) {
   // The mapped footway reaches the west side of the main court block. The
   // continuous 1 m access ramp is inferred from that line and the user's
   // confirmed level difference. The west pair uses the existing service path.
-  accessRamp(ctx,-143.5,-117.8,88.7,5.6)
+  accessRamp(ctx,-141.5,-117.8,88.7,5.6)
   accessRamp(ctx,-187,-208,-121)
   const base=model(ctx,'basketball')
   base.box(-88.7,-.04,84.2,59,1.04,99.35,'#aba798')

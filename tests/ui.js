@@ -24,9 +24,37 @@ try{
   await page.goto(pathToFileURL(resolve(file)).href+'#verify')
   await page.waitForFunction(()=>!!window.survey,null,{timeout:60000})
   check('initial walking mode',!(await state()).flight)
+  const refreshed=await page.evaluate(()=>{
+    const water=survey.scene.children.find(o=>o.userData.placeId==='lake'&&o.isReflector)
+    if(!water||!survey.renderer.extensions.has('EXT_color_buffer_float'))return 'unavailable'
+    const matrix=()=>water.material.uniforms.textureMatrix.value.toArray()
+    survey.manual()
+    const time=performance.now()+100
+    const now=performance.now
+    try{
+      performance.now=()=>time
+      survey.action('goto','lake')
+      survey.advance(0)
+      const first=matrix()
+      survey.action('look',[270,0])
+      survey.advance(0)
+      const second=matrix()
+      return first.some((x,i)=>Math.abs(x-second[i])>.01)
+    }finally{
+      performance.now=now
+      survey.action('home')
+      survey.manual(false)
+    }
+  })
+  if(refreshed!=='unavailable')check('abrupt turns refresh the lake projection before the next timed update',refreshed)
 
   await page.keyboard.press('/')
   check('slash opens and focuses search',await page.locator('#search').evaluate(el=>document.activeElement===el)&&await page.locator('#panel').isVisible())
+  await page.keyboard.press('Enter')
+  check('empty Enter does not relocate the walker',!(await state()).target&&await page.locator('#panel').isVisible())
+  for(let i=0;i<3;i++)await page.keyboard.press('ArrowDown')
+  check('keyboard reaches places after the two walks',await page.evaluate(()=>!!document.activeElement.dataset.id))
+  await page.locator('#search').focus()
   await page.locator('#search').fill('白宫')
   await page.locator('#results button[data-id="admin"]').click()
   check('search selects the matching building',await page.locator('#detail h2').textContent()==='行政楼')
@@ -100,6 +128,27 @@ try{
   check('tour pauses at seven stops and ends on the track',tour.stops.join(',')==='admin,library,lake,teaching,dorm1,canteen,basketball'&&
     !tour.end.target&&await page.evaluate(()=>Math.hypot(...survey.state().p.map((x,i)=>x-survey.places.find(p=>p.id==='track').stop[i]))<.01))
 
+  await page.keyboard.press('/')
+  await page.locator('#search').fill('环湖')
+  check('matching walk has no empty message',await page.locator('#lakeLoop').isVisible()&&!await page.locator('#results p').count())
+  await page.keyboard.press('Enter')
+  await page.locator('#route').waitFor({state:'visible'})
+  check('lake route starts',await page.locator('#goal').textContent()==='环湖 · 日月湖')
+  const loop=await page.evaluate(()=>{
+    survey.manual()
+    let maxY=0
+    for(let i=0;i<120&&survey.state().target;i++){
+      survey.advance(60)
+      const {y,p}=survey.state()
+      if(survey.world.isWater(...p))throw Error('lake loop entered water')
+      maxY=Math.max(maxY,y)
+    }
+    const end=survey.state()
+    survey.manual(false)
+    return {maxY,end}
+  })
+  check('lake route climbs the bridge and returns to the north shore',loop.maxY>3.15&&!loop.end.target&&
+    Math.hypot(loop.end.p[0]+67.8,loop.end.p[1]-136.38)<.01)
   await page.keyboard.press('Home')
   const mobile=await browser.newPage({viewport:{width:390,height:844},offline:true,hasTouch:true,isMobile:true,deviceScaleFactor:1})
   monitor(mobile)

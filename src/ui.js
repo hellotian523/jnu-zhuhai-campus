@@ -82,6 +82,14 @@ function campusMap(map, places, select) {
     hits = []
     if (big) {
       const used = [{left:X(x)-8,top:Z(z)-10,right:X(x)+8,bottom:Z(z)+10}]
+      ctx.font='bold 11px sans-serif';ctx.textAlign='center'
+      for (const [a,b] of map.parking) {
+        const px=X(a),py=Z(b),rect={left:px-7,top:py-7,right:px+7,bottom:py+7}
+        if (used.some(box=>overlaps(rect,box))) continue
+        used.push(rect)
+        ctx.fillStyle='#486b85';ctx.fillRect(px-7,py-7,14,14)
+        ctx.fillStyle='#fff';ctx.fillText('P',px,py+4)
+      }
       ctx.font='600 12px sans-serif';ctx.textAlign='center'
       for (const p of [...places.values()].sort((a,b)=>(b.id===target)-(a.id===target))) {
         const px = X(p.x), py = Z(p.z), half = ctx.measureText(p.name).width/2+5
@@ -90,6 +98,22 @@ function campusMap(map, places, select) {
         used.push(rect); hits.push(rect)
         ctx.strokeStyle='#fffef0';ctx.lineWidth=4;ctx.strokeText(p.name,px,py+4)
         ctx.fillStyle=p.id===target?'#b4461c':'#204440';ctx.fillText(p.name,px,py+4)
+      }
+    } else {
+      const names=new Set()
+      ctx.font='600 11px sans-serif';ctx.textAlign='center'
+      for(const {points,name} of map.roads){
+        if(!name||names.has(name))continue
+        for(let i=1;i<points.length;i++){
+          const [a,b]=points[i-1],[c,e]=points[i]
+          const px=X((a+c)/2),py=Z((b+e)/2)
+          if(Math.hypot(c-a,e-b)*s<ctx.measureText(name).width+9||
+             px<29||px>w-24||py<23||py>h-24||Math.hypot(px-w/2,py-h/2)<32) continue
+          ctx.save();ctx.translate(px,py);ctx.rotate(Math.atan2(e-b,c-a)+(c<a?Math.PI:0))
+          ctx.strokeStyle='#fffef3';ctx.lineWidth=3;ctx.strokeText(name,0,4)
+          ctx.fillStyle='#455f58';ctx.fillText(name,0,4);ctx.restore()
+          names.add(name);break
+        }
       }
     }
     ctx.translate(X(x),Z(z));ctx.rotate(yaw)
@@ -328,14 +352,16 @@ export function createUI({canvas,places,sources,map,action}) {
     const query = search.value.trim().normalize('NFKC').toLowerCase()
     const matches = places.filter(p=>[p.name,p.kind,...p.aliases||[]].some(s=>s?.normalize('NFKC').toLowerCase().includes(query)))
     results.replaceChildren()
-    if(!query||'全校游览'.includes(query)){
+    for(const [id,name,description] of [['tour','全校游览','从西门出发 · 8 站'],['lakeLoop','环湖漫步','从北岸出发 · 607 米']]){
+      if(!name.includes(query))continue
       const tour=element('button')
-      tour.id='tour'
+      tour.id=id
       tour.innerHTML=icon('route')
-      tour.append(document.createTextNode('全校游览'),element('small','从西门出发 · 8 站'))
-      tour.onclick=()=>run('tour')
+      tour.append(document.createTextNode(name),element('small',description))
+      tour.onclick=()=>run(id)
       results.append(tour)
     }
+    if(!matches.length&&results.childElementCount)return
     results.append(element('p',query ? (matches.length ? '找到 '+matches.length+' 处地点':'没有匹配的地点，请试试其他名称') : '校园地点 · 直线距离'))
     for (const p of matches) {
       const row = element('button')
@@ -389,15 +415,18 @@ export function createUI({canvas,places,sources,map,action}) {
     const first = results.querySelector('button')
     if (e.code==='ArrowDown' || e.code==='Enter') {
       e.preventDefault()
-      if (e.code==='Enter') first?.click()
+      if (e.code==='Enter') {
+        if (search.value.trim()) (results.querySelector('button[data-id]')||first)?.click()
+      }
       else first?.focus()
     }
   }
   results.onkeydown=e=>{
     if (e.code!=='ArrowDown' && e.code!=='ArrowUp') return
     e.preventDefault(); e.stopPropagation()
-    const next = e.code==='ArrowDown' ? e.target.nextElementSibling : e.target.previousElementSibling
-    if (next?.matches('button')) next.focus()
+    const rows = [...results.querySelectorAll('button')]
+    const next = rows[rows.indexOf(e.target)+(e.code==='ArrowDown'?1:-1)]
+    if (next) next.focus()
     else if (e.code==='ArrowUp') search.focus()
   }
   $('close-panel').onclick=()=>close(canvas)

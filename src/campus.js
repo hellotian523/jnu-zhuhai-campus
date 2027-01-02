@@ -11,6 +11,7 @@ export const lake = p('w154528500'), basin = p('w243082486')
 export const pool = rect(...xy(-71,-20),25,50,yaw)
 export const water = [lake,basin,pool]
 export const bridge = p('w539861686'), pier = p('w538879142')
+export const lakeLoop = [...p('w539861685'),...bridge.slice(1),...p('w539861687').slice(1)]
 export const bounds = [-495,-330,345,600]
 export const areas = ['w538784850','w1519793956','w1519798560','w1381654068','w1352688014'].map(p)
 const extra = [
@@ -74,7 +75,8 @@ path([[-287,296],[-127,296],[-127,444],[-287,444],[-287,296]].map(q=>xy(...q)),5
 // The mapped bend of Zhiyuan Road already joins the drive behind the administration building.
 path([[-286,296],[-286,240],[-267,201],[-267,162]].map(q=>xy(...q)),4)
 path([xy(-127,444),xy(-127,452)],3.7)
-entrance('gym',[-44,-176],9.5)
+// The paved approach stops at the foot of the stairs, below the entrance platform.
+path([xy(-44,-176),xy(-80.755,-175.9)],9.5)
 path([[-40,-125],[-1,-125],[46,-125],[46,-162]].map(q=>xy(...q)),6)
 path([[46,-174],[77,-174],[108,-174]].map(q=>xy(...q)),5)
 path([[-46,-125],[-94,-125],[-154,-121],[-205,-121]].map(q=>xy(...q)),4.1)
@@ -89,7 +91,14 @@ entrance('track',[-181,155],4)
 entrance('basketball',[-88,161],4)
 path([xy(-240,82),xy(-234,80),xy(-234,-46),xy(-206,-68)],3)
 path([xy(76,46),xy(76,120),xy(76,142)],7)
-path([xy(74,118),xy(124,118)],4)
+path([xy(74,122),xy(131,122)],4)
+// Short street-facing approaches on M01. Preserve the surveyed bend by dorm 9.
+for(const dorm of blockPlaces.filter(p=>p.kind==='宿舍')){
+  const axis=p(Number(dorm.id.slice(4))<=4?'w538879179':'w538879170')
+  const nearest=axis.slice(1).map((b,i)=>interp(axis[i],b,closest(axis[i],b,...dorm.entry)))
+    .sort((a,b)=>dist(a,dorm.entry)-dist(b,dorm.entry))[0]
+  path([nearest,dorm.entry],3.6)
+}
 for(const id of ['industryN','industryS','researchN','researchS','science','gallery','conference','hotel','school','nursery','biomed']){
   const dest=byId[id].entry
   let best=Infinity,origin
@@ -101,4 +110,5 @@ for(const id of ['industryN','industryS','researchN','researchS','science','gall
 }
 export const fields=features.filter(f=>f.tags.leisure==='pitch'&&!['w154689514','w538879132'].includes(f.id)).map(f=>f.points)
 export const map={bounds,water,roads,fields,boundary:areas[0],
+  parking:features.filter(f=>f.tags.amenity==='parking').map(f=>f.points[0]),
   buildings:places.filter(p=>p.group!=='site'&&p.poly.length>=3).map(({id,poly})=>({id,poly}))}

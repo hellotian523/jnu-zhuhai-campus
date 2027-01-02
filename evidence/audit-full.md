@@ -1,5 +1,7 @@
 # 全校复检汇总
 
+v13 新增[生活区逐栋核对](audit-residences.md)、[中心线与环湖实走](audit-roads.md)及[同哈希报告](../preview/v13/README.md)。
+
 v12 已复核[行政楼和教学区](audit-buildings.md)、[馆内八组照片](audit-library.md)、[湖面倒影性能](audit-performance.md)。[v12 同哈希验证](../preview/v12/README.md)包括四倍 CPU 限速、全校游览、地形和室内检查。
 
 [v11 用户实地纠错、证据与现存限制](audit-v11.md) 及 [同哈希实走](../preview/v11/README.md) 更新了下文 F01 至 F06、F09、F14。以下旧判断只作历史记录。

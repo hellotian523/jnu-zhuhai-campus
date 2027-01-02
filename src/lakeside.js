@@ -39,7 +39,9 @@ export function lakeWater(scene) {
         vec2 uv=vUv.xy/max(.001,vUv.w)+normal.xz*vec2(.026,.045);
         vec3 hue=mix(vec3(.043,.224,.215),vec3(.015,.057,.088),night);
         vec3 sky=mix(vec3(.25,.55,.72),vec3(.043,.095,.19),night);
-        vec3 reflection=mix(sky,texture2D(tDiffuse,clamp(uv,vec2(.002),vec2(.998))).rgb,mirror);
+        vec2 edge=min(uv,1.-uv);
+        float coverage=smoothstep(0.,.025,min(edge.x,edge.y))*step(.001,vUv.w);
+        vec3 reflection=mix(sky,texture2D(tDiffuse,clamp(uv,vec2(.002),vec2(.998))).rgb,mirror*coverage);
         vec3 col=mix(hue*(1.+w*.19),reflection,.32+.39*fresnel);
         col+=vec3(.99,.94,.84)*glint*.38*(1.-.7*night);
         gl_FragColor=vec4(col,1.);
@@ -51,13 +53,19 @@ export function lakeWater(scene) {
   water.position.y=-.91
   water.material.uniforms.night=nightValue
   const render=water.onBeforeRender
-  let nextMirror=0
+  const lastView=new T.Quaternion(),lastPosition=new T.Vector3()
+  let nextMirror=0,lastNight=-1
   water.onBeforeRender=function(renderer,sc,camera){
     const canMirror=renderer.capabilities.isWebGL2&&renderer.extensions.has('EXT_color_buffer_float')&&camera.position.y<135&&Math.hypot(camera.position.x,camera.position.z-220)<300
     water.material.uniforms.mirror.value=canMirror?1:0
     const t=performance.now()
-    if(canMirror&&t>=nextMirror){
+    // Large turns and jumps invalidate the reflected projection even inside the throttle window.
+    if(canMirror&&(t>=nextMirror||Math.abs(lastView.dot(camera.quaternion))<.9962||
+      lastPosition.distanceToSquared(camera.position)>9||lastNight!==nightValue.value)){
       render.call(this,renderer,sc,camera)
+      lastView.copy(camera.quaternion)
+      lastPosition.copy(camera.position)
+      lastNight=nightValue.value
       // Slow reflections must leave time for normal frames even if they already took 32 ms.
       const end=performance.now()
       nextMirror=Math.max(t+32,end+Math.min(40,2*(end-t)))

@@ -30,8 +30,14 @@ export function buildGym(ctx,p) {
     for(const y of [5,6.71,8.36,9.79,11.04,12.44,13.84,15.24,16.64,17.7])strip(35.45,y,2.36,.053,.12,steel)
     post(x,5,z,.21,13.36,shell)
     if(sz<36.9){
-      strip(39.3,.53,1.12,2.77,.12,'#477473')
-      strip(39.39,2.54,1.16,.11,.1,shell)
+      // A02 shows groups of small openings alternating with taller glazing.
+      if(k%9<4){
+        for(const dx of [-.58,.58])for(const y of [.83,1.69,2.55])
+          box(sx+dx*Math.cos(angle),y,sz-dx*Math.sin(angle),.37,.46,.1,'#534d40',-angle)
+      }else{
+        strip(39.3,.53,1.12,2.77,.12,'#477473')
+        strip(39.39,2.54,1.16,.11,.1,shell)
+      }
       strip(39.39,3.89,2.59,.09,.1,'#c4b3a5')
       if (k%2===0)box(sx,0,sz,.11,4.9,.07,'#b2a596',-angle)
     }
@@ -50,7 +56,7 @@ export function buildGym(ctx,p) {
     if (z<34) beam([x,18.25,z],[x*.86,18.25,z*.86],.37,.38,'#778c8b')
   }
   // The prominent blue frame encloses a raised entrance with three stair flights.
-  const blue='#729bc8', level=4.86
+  const blue='#a7c9dc', level=4.86
   box(0,0,41.56,21.61,level,5.81,'#dcd5ce')
   surface(rect(-10.805,38.655,10.805,44.465),level)
   box(0,level,38.89,19.15,7.13,.51,'#3c555f')
@@ -69,7 +75,10 @@ export function buildGym(ctx,p) {
   for(let i=0;i<5;i++)box(0,11.91+1.29*i,44.39,22.68,.046,.05,'#486b89')
   box(0,10.89,42.2,17.93,.19,7.24,'#a9cac6')
   for(let j=-4;j<=4;j++)box(j*2,10.65,42.2,.14,.34,7.41,shell)
-  for(const x of [-6.05,6.05])post(x,level,43.68,.24,5.87,shell)
+  for(const x of [-6.05,6.05]){
+    post(x,level,43.68,.24,5.87,shell)
+    solid(rect(x-.24,43.44,x+.24,43.92))
+  }
   for(const [x,y,col] of [[-2.24,14.98,'#1687c5'],[0,14.98,'#242d33'],[2.24,14.98,'#d2303c'],[-1.12,14.08,'#e3b634'],[1.12,14.08,'#299251']]){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.98,.126,7,30),new THREE.MeshLambertMaterial({color:col}))
     ring.position.set(x,y,44.58+(y<14.5?.045:0))

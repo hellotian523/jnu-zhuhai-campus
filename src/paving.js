@@ -5,6 +5,7 @@ import {canvasTexture} from './art.js'
 import layers from '../evidence/paving.json' with {type:'json'}
 import {terrainGrade} from './terrain.js'
 
+export const crossings=[[-231,162,13,0],[-156,163,13,0],[-57,163,13,0],[-39,24,10,1],[-40,-9,10,1],[-44,-115,10,1],[-46,-176,10,1],[-48,-227,10,1],[33,-125,6,0],[109,-122,6,0]]
 let tile
 // A seamless noise tile shared by stone, bitumen, plaster, bark and lawn shaders.
 export function surfaceNoise(){
@@ -126,7 +127,7 @@ export function paving(scene){
     dummy.position.set(x,h+y,z);dummy.rotation.set(0,-angle,Math.atan2(b-a,w),'YXZ');dummy.scale.set(w,.004,d);dummy.updateMatrix()
     marks.push([dummy.matrix.clone(),new T.Color(col)])
   }
-  for(const [u,v,w,a] of [[-231,162,13,0],[-156,163,13,0],[-57,163,13,0],[-39,24,10,1],[-40,-9,10,1],[-44,-115,10,1],[-46,-176,10,1],[-48,-227,10,1],[33,-125,6,0],[109,-122,6,0]]){
+  for(const [u,v,w,a] of crossings){
     for(let k=-w/2+.8;k<w/2-.6;k+=1.08)mark(...xy(u+a*k,v+(1-a)*k),3.35,.5,yaw+a*Math.PI/2)
   }
   for(const r of roads){

@@ -13,7 +13,7 @@ import {reflectionProbe} from './finishes.js'
 import {lakeWater} from './lakeside.js'
 import {terrain,ground,hill} from './ground.js'
 import {vegetation} from './landscape.js'
-import {map,places,byId,bounds} from './campus.js'
+import {map,places,byId,bounds,lakeLoop} from './campus.js'
 import {sources} from './sources.js'
 import {createUI} from './ui.js'
 import {clamp,dist,interp,pointIn,xy} from './geo.js'
@@ -103,14 +103,13 @@ async function run(){
   const pickable=scene.children.filter(g=>g.userData.placeId!==undefined)
   const actor={p:[0,0],y:eye,yaw:0,pitch:0,flight:false,night:false}
   let path=[],target=null,remaining=0,lookUntil=0,stuck=0,walked=0
-  let tourIndex=-1,pause=0
+  let tourIndex=-1,pause=0,loop=false
   const ui=createUI({canvas,places,sources,map,action})
   function stop(){
-    tourIndex=-1;pause=0
+    tourIndex=-1;pause=0;loop=false
     target=null;path=[];remaining=0;ribbon.advance(0);stuck=0
   }
-  function navigate(id){
-    const next=route(actor.p,byId[id].stop)
+  function navigate(id,next=route(actor.p,byId[id].stop)){
     if(!next?.length){stop();ui.toast('此处无法连通，请回到道路或从西门出发。');return}
     target=id;path=next;lookUntil=0;stuck=0
     remaining=path.reduce((d,b,i)=>d+dist(i?path[i-1]:actor.p,b),0)
@@ -199,6 +198,14 @@ async function run(){
       tourIndex=0
       navigate(tour[0])
     }
+    if(type==='lakeLoop'){
+      stop()
+      locate(lakeLoop[0])
+      face(lakeLoop[1],eye)
+      camera.zoom=1;camera.updateProjectionMatrix()
+      loop=true
+      navigate('lake',lakeLoop.slice(1))
+    }
     if(type==='navigate'&&byId[value]){
       stop()
       if(actor.flight)land()
@@ -228,7 +235,7 @@ async function run(){
               pause=3
               ui.toast('已到达 · '+byId[done].name+'　下一站 · '+byId[tour[tourIndex+1]].name)
             }else{
-              ui.toast((tourIndex<0?'已到达':'游览结束')+' · '+byId[done].name)
+              ui.toast((loop?'环湖结束':tourIndex<0?'已到达':'游览结束')+' · '+byId[done].name)
               stop()
             }
           }
@@ -289,7 +296,7 @@ async function run(){
       labels.push({id:p.id,distance:d,x:(V.x+1)*innerWidth*.5,y:(1-V.y)*innerHeight*.5})
     }
     ui.update({x,z,yaw:actor.yaw,flight:actor.flight,night:actor.night,route:path,target,distance:remaining,labels,nearby,
-      stage:tourIndex<0?'':(tourIndex+1)+'/'+tour.length})
+      stage:loop?'环湖':tourIndex<0?'':(tourIndex+1)+'/'+tour.length})
     composite(actor.night)
   }
   home()
