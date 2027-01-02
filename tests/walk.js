@@ -96,7 +96,7 @@ try{
     await page.evaluate(()=>survey.advance(1))
     const frame=await page.evaluate(id=>{
       const trace=[]
-      let n=0,maxStep=0,collisions=0,maxRise=0
+      let n=0,maxStep=0,collisions=0,maxRise=0,peak=0,maxEyeError=0
       const world=survey.world
       while(survey.state().target&&survey.state().remaining>32&&n<15000){
         const a=survey.state().p,h=world.height(...a)
@@ -107,9 +107,11 @@ try{
         if(world.blocked(...b))collisions++
         maxStep=Math.max(maxStep,Math.hypot(b[0]-a[0],b[1]-a[1])/k)
         maxRise=Math.max(maxRise,Math.abs(world.height(...b)-h))
+        peak=Math.max(peak,world.height(...b))
+        maxEyeError=Math.max(maxEyeError,Math.abs(survey.camera.position.y-world.height(...b)-1.64))
         trace.push(b.map(x=>+x.toFixed(2)))
       }
-      return {n,trace,maxStep,collisions,maxRise}
+      return {n,trace,maxStep,collisions,maxRise,peak,maxEyeError}
     },id)
     await snap('approach-'+id)
     const end=await page.evaluate(()=>{
@@ -120,12 +122,17 @@ try{
     })
     assert(!end.s.target&&dist(end.s.p,byId[id].stop)<.01,'未到达 '+id+' '+JSON.stringify(end.s))
     assert(frame.maxStep<.105&&frame.collisions===0)
+    if(id==='admin')assert(frame.peak>2&&frame.maxEyeError<.12,'西门上坡或相机贴地异常')
+    if(id==='basketball')assert(Math.abs(end.s.y-2.64)<.02,'应走上篮球平台')
     const moved=end.s.walked-before.walked
     assert(Math.abs(moved-first.remaining)<.01,'移动距离异常 '+id)
     const labels=await page.locator('.pin:visible').allTextContents()
     assert(labels.includes(byId[id].name),'目标标签未显示 '+id)
     if(!['lake','basketball','track'].includes(id))assert.deepEqual(labels,[byId[id].name],'入口显示遮挡后的标签 '+id)
     const entry={id,name:byId[id].name,start:before.p,end:end.s.p,labels,metres:+moved.toFixed(3),simulatedFrames:frame.n+end.n+1,routeClickMs:delay,collisions:frame.collisions,trace:frame.trace}
+    entry.peakMetres=frame.peak
+    entry.maxEyeError=frame.maxEyeError
+    entry.arrivalEye=end.s.y
     report.route.push(entry);save()
     console.log(id,moved,delay)
     await snap('0'+(++count)+'-'+id)

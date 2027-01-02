@@ -48,6 +48,12 @@ try{
     stairway:[xy(-8,-147.17),1.74,xy(-8,-157.6),3.15],
     clock:[xy(45,-143),1.85,xy(60,-190),10],
     track:[[-260,40],12,[-164,-4],1],
+    sports:[xy(-159,157),166,xy(-159,20),0],
+    stand:[xy(-231,-15),2.1,xy(-141,30),3.6],
+    courts:[xy(-113,100),2,xy(-89,85),2.6],
+    ramp:[xy(-145,89),1.65,xy(-106,88),2.1],
+    westBoundary:[[-395,51],2,[-386,21],1.8],
+    northBoundary:[[51,-298],1.7,[54,-309],1.8],
     pavilion:[[22,168],1.86,[39,236],3.3],
     garden:[[-113,170],39,[34,175],3.8],
     study:[[88,155],3.8,[98,126],3.9],
@@ -59,6 +65,7 @@ try{
   }
   for(const [id,args] of Object.entries(cameras)){
     if(only.length&&!only.includes(id))continue
+    args[1]+=await page.evaluate(p=>survey.world.height(...p),args[0])
     await page.evaluate(({id,args})=>{survey.actor.night=id==='dark';survey.cameraAt(...args)},{id,args})
     await page.waitForTimeout(70)
     await page.evaluate(()=>survey.render())

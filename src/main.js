@@ -125,6 +125,7 @@ async function run(){
     const b=byId[id]
     if(id==='pavilion'||id==='bridge')face([56,56],14)
     else if(id==='lake')face([40,236],3.6)
+    else if(id==='basketball')face(xy(-88.7,105),3.2)
     else if(id==='gate')face([b.x,b.z],6.4)
     else if(id==='rome')face([byId.clock.x,byId.clock.z],10)
     else if(id==='forest')face([127,-252],3)

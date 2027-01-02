@@ -3,7 +3,7 @@ import {model,rectangle} from './arch-model.js'
 import {xy,uv,rect,yaw,clamp} from './geo.js'
 import {canvasTexture,grain,plane} from './art.js'
 
-const chalk='#faf7e6',teal='#327760',red='#ba5f4b',blue='#376a83'
+const chalk='#faf7e6',teal='#50836d',red='#c95b52',blue='#287475'
 const basketballRise=1.0
 function groundY(ctx,u,v) {
   if(typeof ctx.groundHeightAt!=='function')return 0
@@ -27,15 +27,17 @@ function sportingSurface(ctx,id,u,v,w,d,style,angle=0,surfaceY=null) {
       c.beginPath();c.moveTo(x1,z1);c.lineTo(x2,z2);c.stroke()
     }
     if(style==='track'){
-      c.fillStyle='#78a159';c.fillRect(-w/2,-d/2,w,d)
+      c.fillStyle='#8d9f68';c.fillRect(-w/2,-d/2,w,d)
       for(const r of [45.7,36.4]){
-        c.fillStyle=r>40?red:'#4e8750';c.beginPath()
+        c.fillStyle=r>40?'#bc493a':'#8c985f';c.beginPath()
         c.roundRect(-r,-r-42,r*2,84+2*r,r);c.fill()
       }
-      c.lineWidth=.065
+      c.fillStyle='#bc493a';c.fillRect(-45.7,-70,9.3,138)
+      c.lineWidth=.085
       for(let i=0;i<=8;i++){
         const r=36.4+i*1.16
         c.beginPath();c.roundRect(-r,-r-42,r*2,84+2*r,r);c.stroke()
+        line(-r,-70,-r,68)
         if(i<8){
           c.fillStyle=chalk;c.font='bold .87px sans-serif'
           c.fillText(String(i+1),-r-.8,41.3)
@@ -44,25 +46,30 @@ function sportingSurface(ctx,id,u,v,w,d,style,angle=0,surfaceY=null) {
           line(Math.cos(a)*r,42+Math.sin(a)*r,Math.cos(a)*(r+1.16),42+Math.sin(a)*(r+1.16))
         }
       }
-      c.fillStyle='#568c51';c.fillRect(-33,-52,66,104)
-      for(let i=0;i<12;i+=2){c.fillStyle='#619552';c.fillRect(-33,-52+104*i/12,66,104/12)}
+      line(-45.7,-58,-36.4,-58)
+      c.fillStyle='#85945f';c.fillRect(-33,-52,66,104)
       c.lineWidth=.11
       c.strokeRect(-33,-52,66,104);circle(0,0,9.15);line(-33,0,33,0)
       for(const direction of [-1,1]){
         c.save();c.scale(1,direction)
         c.strokeRect(-20,35.5,40,16.5);c.strokeRect(-9.1,46.5,18.2,5.5)
-        circle(0,41,9.15,Math.PI*1.21,Math.PI*1.79);circle(0,41,.28)
+        const arc=Math.asin(5.5/9.15)
+        circle(0,41,9.15,Math.PI+arc,Math.PI*2-arc);circle(0,41,.22)
+        circle(-33,52,1,Math.PI*1.5,Math.PI*2);circle(33,52,1,Math.PI,Math.PI*1.5)
         c.restore()
       }
     }else if(style==='basket'){
-      c.fillStyle=red;c.fillRect(-7.5,-14,15,28)
-      c.strokeRect(-7.5,-14,15,28);line(-7.5,0,7.5,0);circle(0,0,1.8)
+      c.fillStyle=red;c.fillRect(-w/2,-d/2,w,d)
+      c.fillStyle=teal;c.fillRect(-7.5,-14,15,28)
+      c.fillStyle=red;circle(0,0,1.8);c.fill()
+      c.strokeRect(-7.5,-14,15,28);line(-7.5,0,7.5,0)
       for(const direction of [-1,1]){
         c.save();c.scale(1,direction)
-        c.fillStyle='#538f76';c.fillRect(-2.45,8.2,4.9,5.8)
+        c.fillStyle=red;c.fillRect(-2.45,8.2,4.9,5.8)
         c.strokeRect(-2.45,8.2,4.9,5.8);circle(0,8.2,1.8)
-        circle(0,12.4,6.6,Math.PI,Math.PI*2)
-        for(const sign of [-1,1])line(sign*6.6,12.4,sign*6.6,14)
+        const arc=Math.acos(6.6/6.75),corner=12.425-6.75*Math.sin(arc)
+        circle(0,12.425,6.75,Math.PI+arc,Math.PI*2-arc)
+        for(const sign of [-1,1])line(sign*6.6,corner,sign*6.6,14)
         c.restore()
       }
     }else if(style==='pool'){
@@ -96,23 +103,18 @@ function sportingSurface(ctx,id,u,v,w,d,style,angle=0,surfaceY=null) {
 function accessRamp(ctx,u0,u1,v,width=4.2) {
   const points=[[u0,v-width/2],[u1,v-width/2],[u1,v+width/2],[u0,v+width/2]].map(([u,w])=>xy(u,w))
   const start=groundY(ctx,u0,v),end=groundY(ctx,u1,v)+basketballRise
-  const level=(x,z)=>{
-    const u=uv(x,z)[0],t=clamp((u-u0)/(u1-u0),0,1),smooth=t*t*(3-2*t)
-    return start+(end-start)*smooth
-  }
+  const level=(x,z)=>start+(end-start)*clamp((uv(x,z)[0]-u0)/(u1-u0),0,1)
   ctx.surface(points,level)
-  const verts=[]
-  for(const [u,w] of [[u0,v-width/2],[u1,v-width/2],[u1,v+width/2],[u0,v+width/2]]){
-    const [x,z]=xy(u,w)
-    verts.push([x,level(x,z)+.035,z])
+  const ramp=model(ctx,'basketball')
+  const edge=(u,y,sign)=>[u,y+.035,v+sign*width/2]
+  ramp.face(edge(u0,start,-1),edge(u0,start,1),edge(u1,end,1),edge(u1,end,-1),'#b7ae9d')
+  for(const side of [-1,1]){
+    ramp.face(edge(u0,start,side),edge(u1,end,side),edge(u1,-.06,side),edge(u0,-.06,side),'#918b80')
+    ramp.beam(edge(u0,start+.045,side),edge(u1,end+.045,side),.1,.105,'#ded8c9')
+    ramp.solid(rect((u0+u1)/2,v+side*width/2,Math.abs(u1-u0),.105))
   }
-  const geometry=new T.BufferGeometry()
-  geometry.setAttribute('position',new T.Float32BufferAttribute(verts.flat(),3))
-  geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals()
-  const mesh=new T.Mesh(geometry,new T.MeshLambertMaterial({color:'#b7ae9d',side:T.DoubleSide}))
-  mesh.name='Inferred_Basketball_Access_Ramp'
-  mesh.userData.placeId='basketball'
-  ctx.scene.add(mesh)
+  ramp.group.name='Inferred_Basketball_Access_Ramp'
+  ramp.finish()
 }
 function net(m,x,z,w,h,depth,angle=0){
   const c=Math.cos(angle),s=Math.sin(angle)
@@ -147,7 +149,8 @@ function football(ctx) {
     for(const side of [-half,half]){
       m.post(...point(side,0),.072,height,chalk)
       m.beam(point(side,height),point(side,.04,-depth),.062,.062,chalk)
-      m.solid(rect(x+side*c,z+side*s,.16,depth,angle))
+      const [px,,pz]=point(side,0,-depth/2)
+      m.solid(rect(px,pz,.16,depth,angle))
     }
     m.beam(point(-half,height),point(half,height),.065,.065,chalk)
     for(let i=0;i<=Math.round(width*4);i++){
@@ -156,16 +159,20 @@ function football(ctx) {
     }
     for(let i=1;i<Math.round(depth*6);i++){
       const back=-depth*i/Math.round(depth*6)
-      m.beam(point(-half,.05,back),point(half,.05,back),.018,.018,chalk)
+      const y=.05+(height-.07)*(1+back/depth)
+      m.beam(point(-half,y,back),point(half,y,back),.018,.018,chalk)
     }
   }
   for(const sign of [-1,1]){
-    goal(0,sign*52,7.32,2.44,1.68)
+    goal(0,sign*52,7.32,2.44,1.68,sign<0?Math.PI:0)
+    // B17 shows two opposing small-sided pairs along the touchlines.
+    for(const z of [-26,26])goal(sign*33,z,3.66,1.83,1.2,-sign*Math.PI/2)
   }
-  // The athletics department says three goal frames are provided. The third
-  // appears to be a portable small-sided goal in its photo; its exact position
-  // is not published, so this indicative placement is recorded as inferred.
-  goal(27,0,3.66,1.83,1.2,Math.PI/2)
+  for(const z of [-8,44]){
+    for(let i=-10;i<=10;i++)m.post(-49.4,0,z+1.1*i,.035,1.04,'#929e9f')
+    for(const y of [.23,.52,.81,1.03])m.box(-49.4,y,z,.054,.045,22,'#b6bfc0')
+    m.solid(rect(-49.4,z,.09,22))
+  }
   for(let i=0;i<7;i++){
     const x=-53.2-i*.94
     m.box(x,0,18,.94,.245*(i+1),75,'#b5b5a9')
@@ -182,6 +189,12 @@ function basketball(ctx) {
   // confirmed level difference. The west pair uses the existing service path.
   accessRamp(ctx,-143.5,-117.8,88.7,5.6)
   accessRamp(ctx,-187,-208,-121)
+  const base=model(ctx,'basketball')
+  base.box(-88.7,-.04,84.2,59,1.04,99.35,'#aba798')
+  base.box(-227,-.04,-121,39.7,1.04,33.15,'#aba798')
+  // Scene estimate at the south approach in M01. No surveyed step count.
+  base.steps(-89.3,133.875,4.4,6,.36,basketballRise/6)
+  base.finish()
   for(const [u,v] of courts){
     const m=model(ctx,'basketball')
     const courtBase=groundY(ctx,u,v)+basketballRise
@@ -223,13 +236,14 @@ function basketball(ctx) {
   connector.finish()
   // Four shared columns light the main 3×3 court block. The two west courts
   // remain on their own perimeter so the poles do not occupy court surfaces.
-  for (const [x,z] of [[-127,35],[-71,35],[-127,124],[-71,124]]) {
+  for (const [x,z] of [[-117,35],[-60.4,35],[-117,124],[-60.4,124]]) {
     const m=model(ctx,'basketball')
     m.group.position.y=groundY(ctx,x,z)+basketballRise
     m.post(x,0,z,.12,9,'#86989a')
-    m.beam([x,8.35,z],[x+.72,8.8,z],.065,.065,'#86989a')
-    m.box(x+.84,8.8,z,.42,.11,.18,'#d9d2b7')
-    m.box(x+.84,8.66,z,.24,.065,.4,'#b7c1bd')
+    const dir=x< -90?1:-1
+    m.beam([x,8.8,z],[x+dir*.92,8.8,z],.09,.09,'#4e5555')
+    m.box(x+dir*.94,8.8,z,.42,.11,.18,'#d9d2b7')
+    m.box(x+dir*.94,8.66,z,.24,.065,.4,'#b7c1bd')
     m.solid(rect(x,z,.24,.24))
     m.finish()
   }

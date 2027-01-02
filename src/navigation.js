@@ -163,7 +163,7 @@ export function navigatorFor(world) {
     const rampStart=westRampPosition(...start),rampEnd=westRampPosition(...end)
     const followWestRamp=rampStart.distance<18&&rampStart.progress<.18&&
       (rampEnd.distance>18||rampEnd.progress>rampStart.progress+.12)&&
-      world.height(...end)>world.height(...start)+.25
+      (dist(end,byId.admin.stop)<1||world.height(...end)>world.height(...start)+.25)
     const first=node(start),last=node(end)
     if(first<0||last<0)return null
     const tx=last%stride,tz=Math.floor(last/stride)

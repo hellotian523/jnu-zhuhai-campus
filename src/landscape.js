@@ -2,7 +2,8 @@ import * as T from 'three'
 import {groves,forestCanopy} from './botany.js'
 import {along,dist,rect,xy,uv,rng,touches,pointIn,segmentSq,yaw} from './geo.js'
 import {places,features,fields,roads,byId,water,geo} from './campus.js'
-import {hill} from './ground.js'
+import {hillside} from './ground.js'
+import {terrainGrade} from './terrain.js'
 import {model} from './arch-model.js'
 import {nightValue,canvasTexture} from './art.js'
 
@@ -17,11 +18,12 @@ export function plantPlan(world) {
     const [u,v]=uv(x,z)
     if(axes.some(([a,b,w,d])=>Math.abs(a-u)<w/2&&Math.abs(b-v)<d/2))return false
     return !world.blocked(x,z,r)&&!places.some(p=>dist(p.entry,[x,z])<5.3)&&
-      !reserved.some(p=>touches(p,x,z,r))&&!world.height(x,z)
+      !reserved.some(p=>touches(p,x,z,r))&&world.height(x,z)===terrainGrade(x,z)
   }
   function plant(kind,x,z,size,spacing){
     if(plants.some(p=>(p.x-x)**2+(p.z-z)**2<spacing*spacing))return
-    const item={kind,x,z,size,y:0,angle:random()*Math.PI*2,tone:.66+random()*.39}
+    const item={kind,x,z,size,y:terrainGrade(x,z),angle:random()*Math.PI*2,tone:.66+random()*.39}
+    if(touches(byId.track.poly,x,z,4.2*size)||touches(byId.basketball.poly,x,z,3.6*size))return
     plants.push(item)
     const r=(kind==='shrub'?.45:kind==='palm'?.27:.23)*size
     world.solid(rect(x,z,r*2,r*2))
@@ -110,7 +112,7 @@ export function vegetation(ctx,plan) {
   const dummy=new T.Object3D()
   const rand=rng(12567),hillTrees=[]
   for(let i=0;i<39200;i++){
-    const x=i<23000?rand()*758-156:rand()*2010-950,z=i<23000?rand()*1120-405:rand()*1810-685,y=hill(x,z)
+    const x=i<23000?rand()*758-156:rand()*2010-950,z=i<23000?rand()*1120-405:rand()*1810-685,y=hillside(x,z)
     if(y<1.3)continue
     const s=7.5+rand()*11.5
     dummy.position.set(x,y-2.62,z);dummy.rotation.y=rand()*6.28;dummy.scale.set(s*1.3,s*.9,s*1.3)
@@ -126,22 +128,23 @@ export function vegetation(ctx,plan) {
   for(const t of plan.plants)if(t.kind==='palm'){
     const [x,z]=uv(t.x,t.z)
     if(x< -319||x> -47||Math.abs(z-163)>10)continue
-    trees.box(x,.035,z,1.21,.026,1.17,'#5d5143')
+    trees.box(x,t.y+.035,z,1.21,.026,1.17,'#5d5143')
     for(const s of [-1,1]){
-      trees.box(x+s*.635,.038,z,.106,.062,1.367,'#aba99e')
-      trees.box(x,.038,z+s*.625,1.18,.062,.117,'#b6b3a6')
+      trees.box(x+s*.635,t.y+.038,z,.106,.062,1.367,'#aba99e')
+      trees.box(x,t.y+.038,z+s*.625,1.18,.062,.117,'#b6b3a6')
     }
   }
   trees.finish()
   const m=model(ctx,'',[0,0],-yaw)
   for(const [x,z,a,dir] of plan.lights){
     const x1=x+Math.sin(a)*1.45*dir,z1=z-Math.cos(a)*1.45*dir
-    m.post(x,0,z,.129,.75,'#394653')
-    m.post(x,.75,z,.073,5.53,'#465259')
-    m.post(x,.72,z,.15,.081,'#dab886')
-    m.beam([x,5.76,z],[x1,6.42,z1],.097,.082,'#424e58')
-    m.box(x1,6.3,z1,.46,.155,1.1,'#495960',a)
-    m.box(x1,6.25,z1,.364,.061,.93,'#f1e4c8',a)
+    const y=terrainGrade(x,z)
+    m.post(x,y,z,.129,.75,'#394653')
+    m.post(x,y+.75,z,.073,5.53,'#465259')
+    m.post(x,y+.72,z,.15,.081,'#dab886')
+    m.beam([x,y+5.76,z],[x1,y+6.42,z1],.097,.082,'#424e58')
+    m.box(x1,y+6.3,z1,.46,.155,1.1,'#495960',a)
+    m.box(x1,y+6.25,z1,.364,.061,.93,'#f1e4c8',a)
   }
   m.finish()
   const glowMap=canvasTexture(128,128,g=>{
@@ -149,12 +152,12 @@ export function vegetation(ctx,plan) {
     for(const [t,c] of [[0,'#fffbe7'],[.093,'#ffeec0'],[.27,'#ffbb5259'],[1,'#f3953200']])a.addColorStop(t,c)
     g.fillStyle=a;g.fillRect(0,0,128,128)
   })
-  const halo=new T.Points(new T.BufferGeometry().setFromPoints(plan.lights.map(([x,z,a,d])=>new T.Vector3(x+Math.sin(a)*1.45*d,6.18,z-Math.cos(a)*1.45*d))),new T.PointsMaterial({
+  const halo=new T.Points(new T.BufferGeometry().setFromPoints(plan.lights.map(([x,z,a,d])=>new T.Vector3(x+Math.sin(a)*1.45*d,terrainGrade(x,z)+6.18,z-Math.cos(a)*1.45*d))),new T.PointsMaterial({
     map:glowMap,size:6.1,transparent:true,depthWrite:false,blending:T.AdditiveBlending
   }))
   ctx.scene.add(halo)
   const pools=new T.InstancedMesh(new T.PlaneGeometry(16,16).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:glowMap,transparent:true,opacity:.46,depthWrite:false,blending:T.AdditiveBlending}),plan.lights.length)
-  plan.lights.forEach(([x,z,a,d],i)=>pools.setMatrixAt(i,new T.Matrix4().makeTranslation(x+Math.sin(a)*2*d,.054,z-Math.cos(a)*2*d)))
+  plan.lights.forEach(([x,z,a,d],i)=>pools.setMatrixAt(i,new T.Matrix4().makeTranslation(x+Math.sin(a)*2*d,terrainGrade(x,z)+.054,z-Math.cos(a)*2*d)))
   ctx.scene.add(pools)
   return camera=>{
     halo.visible=pools.visible=!!nightValue.value

@@ -16,6 +16,17 @@ assert(report.complete&&report.route.map(row=>row.id).join(',')===expectedRoute.
 assert(report.route.every(row=>row.labels.includes(places.find(p=>p.id===row.id).name)))
 assert(!report.errors.length&&!report.requests.length)
 assert.equal(report.sha256,sha)
+assert(report.route.every(row=>row.collisions===0))
+const walkPhotos=['01-gate','gate-evidence','campus-map','night','phone','phone-search','phone-landscape',
+  ...expectedRoute.flatMap((id,i)=>['approach-'+id,'0'+(i+2)+'-'+id])]
+assert.deepEqual(readdirSync(src+'/walk').filter(f=>f.endsWith('.jpg')).sort(),walkPhotos.map(s=>s+'.jpg').sort())
+for(const name of ['ui','performance']){
+  const check=JSON.parse(readFileSync(src+'/'+name+'/'+name+'.json','utf8'))
+  assert.equal(check.sha256,sha)
+  assert(check.complete&&!check.errors.length&&!check.requests.length)
+  if(name==='ui')assert(check.checks.length>=29)
+  else assert(check.cases.length>=2)
+}
 for(const [folder,name] of [['interiors','interiors'],['views','report']]){
   const base=src+'/'+folder+'/'
   const record=JSON.parse(readFileSync(base+name+'.json','utf8'))
@@ -29,7 +40,7 @@ execFileSync(process.execPath,['tools/build.js',file],{stdio:'inherit'})
 const getCurrent=()=>hash(readFileSync('index.html'))
 const old=hash(execFileSync('git',['show','HEAD:index.html'],{maxBuffer:8*1024*1024}))
 assert.equal(getCurrent(),old,'uncommitted change to index.html')
-for(const folder of ['walk','views','interiors']){
+for(const folder of ['walk','views','interiors','ui','performance']){
   mkdirSync(dir+'/'+folder,{recursive:true})
   for(const f of readdirSync(src+'/'+folder)){
     if(!/^[a-z0-9-]+\.(jpg|png|json)$/i.test(f))continue

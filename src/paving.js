@@ -47,10 +47,28 @@ function topography(polygons,y,depth){
   }
   const geom=depth?new T.ExtrudeGeometry(shapes,{depth,bevelEnabled:false}):new T.ShapeGeometry(shapes)
   geom.rotateX(-Math.PI/2).translate(0,y-depth,0)
-  const pos=geom.attributes.position
-  for(let i=0;i<pos.count;i++)pos.setY(i,pos.getY(i)+terrainGrade(pos.getX(i),pos.getZ(i)))
-  pos.needsUpdate=true
-  return geom
+  // Long triangles spanning a bend would otherwise leave the pavement above the walk surface.
+  const pos=geom.attributes.position,vertices=[]
+  function split(a,b,c){
+    const ab=a.distanceToSquared(b),bc=b.distanceToSquared(c),ca=c.distanceToSquared(a)
+    if(Math.max(ab,bc,ca)>4 && Math.min(a.x,b.x,c.x)<-50 && Math.max(a.x,b.x,c.x)>-450 &&
+        Math.min(a.z,b.z,c.z)<193 && Math.max(a.z,b.z,c.z)>-16){
+      if(bc>ab&&bc>=ca)return split(b,c,a)
+      if(ca>ab&&ca>bc)return split(c,a,b)
+      const mid=a.clone().lerp(b,.5)
+      const error=(p,q)=>Math.abs(terrainGrade((p.x+q.x)/2,(p.z+q.z)/2)-(terrainGrade(p.x,p.z)+terrainGrade(q.x,q.z))/2)
+      if(ab>400||error(a,b)>.004||error(b,c)>.004||error(c,a)>.004){
+        split(a,mid,c);split(mid,b,c);return
+      }
+    }
+    for(const p of [a,b,c])vertices.push(p.x,p.y+terrainGrade(p.x,p.z),p.z)
+  }
+  const vertex=i=>new T.Vector3().fromBufferAttribute(pos,geom.index?geom.index.getX(i):i)
+  for(let i=0;i<(geom.index?.count??pos.count);i+=3)split(vertex(i),vertex(i+1),vertex(i+2))
+  const raised=new T.BufferGeometry()
+  raised.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  raised.computeVertexNormals()
+  return raised
 }
 
 export function paving(scene){
@@ -99,7 +117,13 @@ export function paving(scene){
   }
   const marks=[],dummy=new T.Object3D()
   function mark(x,z,w,d,angle,col='#e2dfcc',h=.015){
-    dummy.position.set(x,h,z);dummy.rotation.y=-angle;dummy.scale.set(w,.004,d);dummy.updateMatrix()
+    const dx=Math.cos(angle)*w/2,dz=Math.sin(angle)*w/2
+    const a=terrainGrade(x-dx,z-dz),b=terrainGrade(x+dx,z+dz),y=terrainGrade(x,z)
+    if(w>4&&(a||b||y)){
+      for(const sign of [-1,1])mark(x+sign*dx/2,z+sign*dz/2,w/2,d,angle,col,h)
+      return
+    }
+    dummy.position.set(x,h+y,z);dummy.rotation.set(0,-angle,Math.atan2(b-a,w),'YXZ');dummy.scale.set(w,.004,d);dummy.updateMatrix()
     marks.push([dummy.matrix.clone(),new T.Color(col)])
   }
   for(const [u,v,w,a] of [[-231,162,13,0],[-156,163,13,0],[-57,163,13,0],[-39,24,10,1],[-40,-9,10,1],[-44,-115,10,1],[-46,-176,10,1],[-48,-227,10,1],[33,-125,6,0],[109,-122,6,0]]){
@@ -120,6 +144,8 @@ export function paving(scene){
     }
   }
   for(let j=-8;j<=8;j++)mark(...xy(-330,161.6+j*.93),.29,.91,yaw,j%2?'#494b47':'#dcded2',.019)
+  const zebra=roads.find(r=>r.id==='w538879185').points
+  along(zebra.slice(1),1.05,([x,z],a)=>mark(x,z,2.45,.48,a+Math.PI/2),.6)
   const m=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),marks.length)
   marks.forEach(([x,c],i)=>{m.setMatrixAt(i,x);m.setColorAt(i,c)})
   m.receiveShadow=true

@@ -82,8 +82,8 @@ async function profile(page,name,frames=180,warmup=48){
   },{name,frames,warmup})
   result.metrics=summarize(result.intervals)
   result.drawMetrics=summarize(result.drawTimes)
-  delete result.intervals
-  delete result.drawTimes
+  result.intervals=result.intervals.map(v=>+v.toFixed(2))
+  result.drawTimes=result.drawTimes.map(v=>+v.toFixed(2))
   return result
 }
 

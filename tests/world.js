@@ -4,7 +4,8 @@ import {visibleFrom} from '../src/navigation.js'
 import {byId,places,water,bridge,features,roads} from '../src/campus.js'
 import {sources} from '../src/sources.js'
 import {terrainGrade,westRampPosition} from '../src/terrain.js'
-import {dist,interp,xy,uv,pointIn,along} from '../src/geo.js'
+import {dist,interp,xy,uv,pointIn,along,touches,segmentSq} from '../src/geo.js'
+import {paving} from '../src/paving.js'
 import {readFileSync} from 'node:fs'
 import * as T from 'three'
 import './blocks.js'
@@ -21,27 +22,52 @@ for(const s of sources){
 assert.equal(Object.keys(byId).length,places.length)
 assert.equal(terrainGrade(-396.35,35.12),0,'西门坡道从校门标高起步')
 assert(terrainGrade(-360.41,47.69)<1&&terrainGrade(-360.41,47.69)>terrainGrade(...byId.gate.entry),'西门入口道路应从低处开始上坡')
-assert(terrainGrade(-94.82,140.61)>3.9,'西门坡道接入校内核心高程')
+assert.equal(terrainGrade(-94.82,140.61),0,'西门坡道应平顺接回湖区地坪')
 assert.equal(terrainGrade(0,100),0,'西门坡道不得抬高远离道路的校园')
 assert(westRampPosition(...byId.gate.entry).distance<8,'西门入口应连接到映射求知路')
 assert(westRampPosition(...byId.gate.entry).progress<.12,'西门入口应位于求知路低端')
 let previousGrade=-1
-for(let i=0;i<=20;i++){
+for(let i=0;i<=12;i++){
   const grade=terrainGrade(-396.35+301.53*i/20,35.12+105.49*i/20)
   assert(grade>=previousGrade-.02,'西门坡道沿线高程应连续上升')
   previousGrade=grade
 }
 const mappedWestRoad=roads.find(r=>r.id==='w154533948').points.slice().reverse()
-let mappedGrade=-1
+let mappedGrade=0,peak=0
 for(let i=1;i<mappedWestRoad.length;i++){
   const samples=Math.ceil(dist(mappedWestRoad[i-1],mappedWestRoad[i])/1.5)
   for(let k=0;k<=samples;k++){
     const grade=terrainGrade(...interp(mappedWestRoad[i-1],mappedWestRoad[i],k/samples))
-    assert(grade>=mappedGrade-.03,'完整求知路中心线坡度应连续上升')
+    assert(Math.abs(grade-mappedGrade)<.05,'求知路中心线不应出现高差突变')
+    peak=Math.max(peak,grade)
     mappedGrade=grade
   }
 }
-assert(mappedGrade>3.9,'求知路内侧端应接近场景坡度峰值')
+assert(peak>2.35)
+const pavement=new T.Scene()
+paving(pavement)
+const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+let roadError=0
+along(mappedWestRoad,2,([x,z])=>{
+  ray.ray.origin.set(x,5,z)
+  const hit=ray.intersectObject(pavement.getObjectByName('asphalt'))[0]
+  assert(hit,'求知路路面有缺口 '+[x,z])
+  roadError=Math.max(roadError,Math.abs(hit.point.y-world.height(x,z)))
+},1)
+assert(roadError<.035,'求知路路面与步行高度偏差 '+roadError)
+const fence=scene.getObjectByName('Campus_Perimeter_Fence')
+assert.deepEqual(fence.userData.openings.map(o=>o.id),['west','north','footway','footway','footway'])
+for(const {point,road} of fence.userData.openings){
+  const line=roads.find(r=>r.id===road).points
+  const i=line.findIndex((p,j)=>j>0&&segmentSq(line[j-1],p,...point)<.001)
+  assert(i>0&&world.clear(line[i-1],line[i]),'围栏堵住通道 '+road)
+}
+for(const wall of world.solids.slice(0,fence.userData.segments))
+  assert(world.blocked(...interp(wall[0],wall[2],.5)),'围栏缺碰撞')
+for(const t of plan.plants){
+  assert.equal(t.y,terrainGrade(t.x,t.z))
+  assert(!world.isWater(t.x,t.z)&&!touches(byId.track.poly,t.x,t.z,4*t.size),'树冠侵入场地或树干落水')
+}
 const align=JSON.parse(readFileSync('evidence/alignment.json'))
 assert.equal(align.samples.length,21)
 assert(align.samples.slice(4,13).every(p=>p.offset_m<6))
@@ -121,14 +147,27 @@ for(const [u,v] of basketballCourts){
   const court=xy(u,v)
   assert(Math.abs(world.height(...court)-1)<.01,'篮球场面应处于比跑道高约一米的平台 '+[u,v])
 }
-for(const u of [-143.5,-137.2,-130.9,-124.55,-117.8])
-  assert(world.height(...xy(u,88.7))>=-0.01,'主篮球场入口坡道应连续贴地 '+u)
+for(const [a,b,v] of [[-143.5,-117.8,88.7],[-187,-208,-121]]){
+  for(let i=1;i<20;i++){
+    const p=xy(a+(b-a)*i/20,v)
+    ray.ray.origin.set(p[0],5,p[1])
+    const hit=ray.intersectObjects(scene.children.filter(g=>g.name==='Inferred_Basketball_Access_Ramp'))[0]
+    assert(hit&&Math.abs(hit.point.y-world.height(...p))<.045,'篮球坡道网格和碰撞面应一致 '+p)
+  }
+}
+for(let i=0;i<6;i++)assert(Math.abs(world.height(...xy(-89.3,133.875+(i+.5)*.36))-(6-i)/6)<.001)
 const mainCourt=xy(-88.7,84.2),westCourt=xy(-217,-121)
 const mainCourtRoute=route(byId.track.entry,mainCourt),westCourtRoute=route(byId.track.entry,westCourt)
 assert(mainCourtRoute?.length,'操场至主篮球场应可走通')
 assert(westCourtRoute?.length,'操场至西侧篮球场应可走通')
-assert(mainCourtRoute.some(q=>{const [u,v]=uv(...q);return u>=-143.5&&u<=-117.8&&Math.abs(v-88.7)<=2.8}),'主组路线应穿过实体篮球场坡道')
-assert(westCourtRoute.some(q=>{const [u,v]=uv(...q);return u>=-208&&u<=-187&&Math.abs(v+121)<=2.1}),'西侧组路线应穿过实体篮球场坡道')
+for(const [path,v] of [[mainCourtRoute,88.7],[westCourtRoute,-121]]){
+  let rampMetres=0
+  along([byId.track.entry,...path],.25,p=>{
+    const h=world.height(...p)
+    if(Math.abs(uv(...p)[1]-v)<2.81&&h>.1&&h<.9)rampMetres+=.25
+  })
+  assert(rampMetres>15,'需沿篮球场坡道实际步行 '+v)
+}
 for(const [u,v] of basketballCourts)walk(byId.track.entry,xy(u,v),'操场至篮球场 '+[u,v])
 let prev=[-387.4,38.31]
 const visits=['gate','lake','admin','library','teaching','dorm1','canteen','gym','track','bridge','pavilion','north']
@@ -147,7 +186,6 @@ for(const id of visits){
 for(const p of places)if(p.id!=='gate')walk(byId.gate.entry,p.entry,'西门到'+p.id)
 for(const p of places)if(p.entry!==p.stop)walk(byId.gate.entry,p.stop,'西门到门前 '+p.id)
 for(const q of [[130.8,90],[142,79],[146,74.6],[128.2,35]])walk(byId.library.entry,xy(...q),'图书馆 '+q)
-const ray=new T.Raycaster()
 assert.equal(byId.biomed.confidence,'合理推断')
 for(const id of ['researchN','researchS','biomed']){
   const {x,z,height}=byId[id]

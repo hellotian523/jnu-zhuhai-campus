@@ -1,7 +1,7 @@
 import * as T from 'three'
 import elevation from '../evidence/elevation.json' with {type:'json'}
 import {areas,features,water,places} from './campus.js'
-import {clamp,lerp,rng,yaw,pointIn,segmentSq,touches} from './geo.js'
+import {clamp,lerp,rng,yaw,xy,pointIn,segmentSq,touches} from './geo.js'
 import {canvasTexture,plane} from './art.js'
 import {surfaceNoise,paving} from './paving.js'
 import {terrainGrade} from './terrain.js'
@@ -19,9 +19,10 @@ function elevationAt(x,z) {
   const g=elevation.grid
   return lerp(lerp(g[j][i],g[j][i+1],u-i),lerp(g[j+1][i],g[j+1][i+1],u-i),v-j)
 }
-export function hill(x,z) {
-  return Math.max(Math.max(0,elevationAt(x,z)-20)*rise(x,z),terrainGrade(x,z))
+export function hillside(x,z) {
+  return Math.max(0,elevationAt(x,z)-20)*rise(x,z)
 }
+export const hill=(x,z)=>Math.max(hillside(x,z),terrainGrade(x,z))
 export function terrain(scene){
   const n=246,rand=rng(17),colors=[],pos=[],index=[]
   const color=new T.Color(),dark=new T.Color('#204533'),light=new T.Color('#547837')
@@ -30,7 +31,7 @@ export function terrain(scene){
     return sign*(t*6+Math.max(0,t-88)**2*1.24)
   }
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-    const x=coord(i),z=coord(j),y=hill(x,z)
+    const x=coord(i),z=coord(j),y=hillside(x,z)
     const shore=x>-110&&x<180&&z>116&&z<400&&water.slice(0,2).some(p=>touches(p,x,z,10))
     pos.push(x,shore?-2.5:y-.31,z)
     color.copy(dark).lerp(light,clamp(.19+y*.001+.12*Math.sin(z*.049+x*.017)+rand()*.28,0,1))
@@ -130,6 +131,18 @@ export function ground(scene,plants,lights){
   ground.geometry=new T.ShapeGeometry(patch)
   const uv=ground.geometry.attributes.uv
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/1024+.5,uv.getY(i)/1024+.5)
+  // Only the west drive needs a dense lawn mesh. Keep its UVs aligned to the campus map.
+  const bank=new T.PlaneGeometry(328,100,164,100).rotateX(-Math.PI/2)
+  const pos=bank.attributes.position
+  for(let i=0;i<pos.count;i++){
+    const [x,z]=xy(pos.getX(i)-204,pos.getZ(i)+163)
+    pos.setXYZ(i,x,terrainGrade(x,z)-.014,z)
+    bank.attributes.uv.setXY(i,(x+584)/1024,(632-z)/1024)
+  }
+  bank.computeVertexNormals()
+  const slope=new T.Mesh(bank,ground.material)
+  slope.receiveShadow=true
+  scene.add(slope)
   ground.material.onBeforeCompile=shader=>{
     shader.uniforms.grit={value:surfaceNoise()}
     shader.fragmentShader='uniform sampler2D grit;\n'+shader.fragmentShader.replace('#include <map_fragment>',`

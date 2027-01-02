@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright-core'
@@ -8,7 +9,7 @@ const [file='index.html',out='.work/ui']=process.argv.slice(2)
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true})
 const page=await browser.newPage({viewport:{width:1366,height:820},offline:true})
-const report={browser:browser.version(),errors:[],requests:[],checks:[]}
+const report={sha256:createHash('sha256').update(readFileSync(file)).digest('hex'),browser:browser.version(),errors:[],requests:[],checks:[]}
 function monitor(tab){
   tab.on('pageerror',error=>report.errors.push(String(error)))
   tab.on('console',message=>{if(message.type()==='error')report.errors.push(message.text())})

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {areas,features,roads} from './campus.js'
 import {hill} from './ground.js'
-import {closest,dist,lerp} from './geo.js'
+import {dist,interp} from './geo.js'
 
 const gates=[
   {id:'west',node:'n5223357211',road:'w154533948'},
@@ -31,36 +31,47 @@ const openings=gates.map(({id,node,road})=>{
   if(!point)throw new Error(`Mapped gate route ${id} does not cross the campus boundary`)
   return {id,point,radius:line.width/2+1.5,gateOffset:dist(point,gate.points[0]),road}
 })
+// Keep the west zebra and the mapped returning footpath clear without inventing new gates.
+for(const road of ['w538879185','w538889370']){
+  const line=roads.find(r=>r.id===road)
+  for(const point of roadBoundaryCrossings(line))
+    openings.push({id:'footway',point,radius:line.width/2+.65,road})
+}
 
 export function buildBoundary(ctx) {
   const group=new T.Group()
   group.name='Campus_Perimeter_Fence'
   const poly=areas[0]
-  const postPositions=[],rails=[]
+  const postPositions=new Map(),rails=[]
   let segments=0,skipped=0
   for(let i=0;i<poly.length;i++) {
     const a=poly[i],b=poly[(i+1)%poly.length]
     const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)
-    const n=Math.max(1,Math.ceil(len/3.2))
-    for(let j=0;j<n;j++) {
-      const t=j/n,u=(j+1)/n
-      const p=[a[0]+dx*(t+.5/n),a[1]+dz*(t+.5/n)]
-      if(openings.some(o=>dist(p,o.point)<o.radius)) { skipped++; continue }
-      const p0=[a[0]+dx*t,a[1]+dz*t],p1=[a[0]+dx*u,a[1]+dz*u]
-      const y0=hill(...p0),y1=hill(...p1)
-      postPositions.push([p0[0],y0,p0[1]],[p1[0],y1,p1[1]])
-      rails.push([p0,p1,y0+.72,y1+.72],[p0,p1,y0+1.55,y1+1.55])
-      // collision is a thin rectangle centered on the fence segment
-      const nx=-dz/len*.12,nz=dx/len*.12
-      ctx.solid([[p0[0]+nx,p0[1]+nz],[p1[0]+nx,p1[1]+nz],[p1[0]-nx,p1[1]-nz],[p0[0]-nx,p0[1]-nz]])
-      segments++
+    if(!len)continue
+    const gaps=openings.filter(o=>Math.abs(dist(a,o.point)+dist(b,o.point)-len)<.001)
+      .map(o=>[dist(a,o.point)-o.radius,dist(a,o.point)+o.radius]).sort((x,y)=>x[0]-y[0])
+    let start=0
+    for(const [end,next] of [...gaps,[len,len]]){
+      const n=Math.ceil((end-start)/3.2)
+      for(let j=0;j<n;j++){
+        const at=k=>interp(a,b,(start+(end-start)*k/n)/len)
+        const p0=at(j),p1=at(j+1)
+        const y0=hill(...p0),y1=hill(...p1)
+        for(const [p,y] of [[p0,y0],[p1,y1]])postPositions.set(p.map(x=>x.toFixed(3)).join(),[p[0],y,p[1]])
+        rails.push([p0,p1,y0+.72,y1+.72],[p0,p1,y0+1.55,y1+1.55])
+        const nx=-dz/len*.12,nz=dx/len*.12
+        ctx.solid([[p0[0]+nx,p0[1]+nz],[p1[0]+nx,p1[1]+nz],[p1[0]-nx,p1[1]-nz],[p0[0]-nx,p0[1]-nz]])
+        segments++
+      }
+      start=Math.max(start,next)
     }
+    skipped+=gaps.length
   }
   const boxGeometry=new T.BoxGeometry(1,1,1)
-  const postMesh=new T.InstancedMesh(boxGeometry,new T.MeshLambertMaterial({color:'#5b6867'}),postPositions.length)
+  const postMesh=new T.InstancedMesh(boxGeometry,new T.MeshLambertMaterial({color:'#5b6867'}),postPositions.size)
   const railMesh=new T.InstancedMesh(boxGeometry,new T.MeshLambertMaterial({color:'#8d9994'}),rails.length)
   const matrix=new T.Matrix4(),quaternion=new T.Quaternion()
-  postPositions.forEach(([x,y,z],i)=>{
+  Array.from(postPositions.values()).forEach(([x,y,z],i)=>{
     matrix.compose(new T.Vector3(x,y+1.05,z),new T.Quaternion(),new T.Vector3(.16,2.1,.16))
     postMesh.setMatrixAt(i,matrix)
   })
@@ -75,6 +86,6 @@ export function buildBoundary(ctx) {
   postMesh.castShadow=railMesh.castShadow=true
   group.add(postMesh,railMesh)
   ctx.scene.add(group)
-  group.userData={segments,openings:openings.map(({id,gateOffset,road})=>({id,gateOffset,road})),skipped}
+  group.userData={segments,openings,skipped}
   return group
 }

@@ -220,14 +220,14 @@ function clockTower(ctx) {
 function signs(ctx) {
   const m=model(ctx,'')
   function sign(id,text,u,v,angle,w=3.7) {
-    const x=u,z=v
-    m.post(x,0,z,.074,3.48,'#324849')
-    m.post(x,0,z,.18,.29,'#4a5050')
+    const x=u,z=v,y=ctx.groundHeightAt(...xy(u,v))
+    m.post(x,y,z,.074,3.48,'#324849')
+    m.post(x,y,z,.18,.29,'#4a5050')
     m.solid(rect(x,z,.25,.25))
-    m.box(x,2.38,z,w,.82,.095,'#1b4941',angle)
-    m.box(x,3.18,z,w+.06,.051,.12,'#dcc885',angle)
+    m.box(x,y+2.38,z,w,.82,.095,'#1b4941',angle)
+    m.box(x,y+3.18,z,w+.06,.051,.12,'#dcc885',angle)
     const name=ctx.label(text,w-.3,.6,{color:'#fffbea',font:'"Microsoft YaHei", sans-serif'})
-    name.position.set(x-.066*Math.sin(angle),2.8,z+.066*Math.cos(angle))
+    name.position.set(x-.066*Math.sin(angle),y+2.8,z+.066*Math.cos(angle))
     name.rotation.y=-angle;name.userData.placeId=id
     m.group.add(name)
   }
