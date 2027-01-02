@@ -97,6 +97,9 @@ async function run(){
     for(const [name,bytes] of Object.entries({gate,dining,admin,libraryBay}))models[name]=await readModel(gunzipSync(bytes),name)
   await progress(.23,'沿求知路搭建校园建筑…')
   const {world,plan,scene,route,routeAsync}=buildWorld(models)
+  // The campus geometry is fixed. Moving lights, sky and reflections are added below.
+  scene.updateMatrixWorld(true)
+  scene.traverse(object=>{object.matrixAutoUpdate=false})
   const applyLight=daylight(scene,renderer)
   const composite=optics(renderer,scene,camera,matchMedia('(pointer:coarse)').matches)
   const warmup=composite.prepare()

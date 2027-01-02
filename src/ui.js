@@ -38,6 +38,7 @@ const meters = n => Math.round(n)+' 米'
 function campusMap(map, places, select) {
   const canvas = $('map'), ctx = canvas.getContext('2d')
   const [x0,z0,x1,z1] = map.bounds
+  const streetWidths=new Map()
   let hits = [], markers = []
   function draw(state, big) {
     const {x,z,yaw,route,target} = state
@@ -132,8 +133,9 @@ function campusMap(map, places, select) {
         for(let i=1;i<points.length;i++){
           const [a,b]=points[i-1],[c,e]=points[i]
           const px=X((a+c)/2),py=Z((b+e)/2)
-          if(Math.hypot(c-a,e-b)*s<ctx.measureText(name).width+9||
-             px<29||px>w-24||py<23||py>h-24||Math.hypot(px-w/2,py-h/2)<32) continue
+          if(px<29||px>w-24||py<23||py>h-24||Math.hypot(px-w/2,py-h/2)<32)continue
+          if(!streetWidths.has(name))streetWidths.set(name,ctx.measureText(name).width)
+          if(Math.hypot(c-a,e-b)*s<streetWidths.get(name)+9)continue
           ctx.save();ctx.translate(px,py);ctx.rotate(Math.atan2(e-b,c-a)+(c<a?Math.PI:0))
           ctx.strokeStyle='#fffef3';ctx.lineWidth=3;ctx.strokeText(name,0,4)
           ctx.fillStyle='#455f58';ctx.fillText(name,0,4);ctx.restore()

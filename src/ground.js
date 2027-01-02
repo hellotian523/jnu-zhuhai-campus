@@ -1,16 +1,21 @@
 import * as T from 'three'
 import elevation from '../evidence/elevation.json' with {type:'json'}
 import {areas,features,water,places} from './campus.js'
-import {clamp,lerp,rng,yaw,xy,pointIn,segmentSq,touches} from './geo.js'
+import {box,clamp,lerp,rng,yaw,xy,pointIn,segmentSq,touches} from './geo.js'
 import {canvasTexture,plane} from './art.js'
 import {surfaceNoise,paving} from './paving.js'
 import {terrainGrade} from './terrain.js'
 
-const verts=areas.map(p=>[...p,p[0]])
+const skirts=areas.map(poly=>({poly,bounds:box(poly)}))
 function rise(x,z){
-  if(x>-490&&x<320&&z>-310&&z<560&&areas.some(p=>pointIn(p,x,z)))return 0
-  let d=200**2
-  for(const poly of verts)for(let i=1;i<poly.length;i++)d=Math.min(d,segmentSq(poly[i-1],poly[i],x,z))
+  const inside=x>-490&&x<320&&z>-310&&z<560
+  const reach=7+90 // Beyond the transition strip the elevation is unchanged.
+  let d=reach**2
+  for(const {poly,bounds:[w,n,e,s]} of skirts){
+    if(x<w-reach||x>e+reach||z<n-reach||z>s+reach)continue
+    if(inside&&pointIn(poly,x,z))return 0
+    for(let i=0,j=poly.length-1;i<poly.length;j=i++)d=Math.min(d,segmentSq(poly[j],poly[i],x,z))
+  }
   return clamp((Math.sqrt(d)-7)/90,0,1)
 }
 function elevationAt(x,z) {
@@ -20,7 +25,8 @@ function elevationAt(x,z) {
   return lerp(lerp(g[j][i],g[j][i+1],u-i),lerp(g[j+1][i],g[j+1][i+1],u-i),v-j)
 }
 export function hillside(x,z) {
-  return Math.max(0,elevationAt(x,z)-20)*rise(x,z)
+  const h=Math.max(0,elevationAt(x,z)-20)
+  return h===0?0:h*rise(x,z)
 }
 export const hill=(x,z)=>Math.max(hillside(x,z),terrainGrade(x,z))
 export function terrain(scene){

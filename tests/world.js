@@ -4,6 +4,7 @@ import {visibleFrom,radius} from '../src/navigation.js'
 import {byId,places,water,bridge,features,roads,lakeLoop,map,bounds} from '../src/campus.js'
 import {sources} from '../src/sources.js'
 import {terrainGrade,westRampPosition} from '../src/terrain.js'
+import {hillside} from '../src/ground.js'
 import {dist,interp,xy,uv,pointIn,along,touches,segmentSq} from '../src/geo.js'
 import {paving,crossings} from '../src/paving.js'
 import {readFileSync} from 'node:fs'
@@ -20,6 +21,10 @@ for(const s of sources){
   assert(new URL(s.url).protocol==='https:'&&s.date&&s.trust&&s.use&&s.title,s.id)
 }
 assert.equal(Object.keys(byId).length,places.length)
+// v16 sample heights inside the campus, in the hillside transition and beyond it.
+for(const [x,z,h] of [[-20,-20,0],[250,0,.08656],[251,110,6.034973],[650,10,114.721461]]){
+  assert(Math.abs(hillside(x,z)-h)<.000001,'山坡采样偏移 '+[x,z])
+}
 assert.equal(terrainGrade(-396.35,35.12),0,'西门坡道从校门标高起步')
 assert(terrainGrade(-360.41,47.69)<1&&terrainGrade(-360.41,47.69)>terrainGrade(...byId.gate.entry),'西门入口道路应从低处开始上坡')
 assert.equal(terrainGrade(-94.82,140.61),0,'西门坡道应平顺接回湖区地坪')

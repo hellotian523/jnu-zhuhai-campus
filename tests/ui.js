@@ -40,6 +40,12 @@ try{
   await page.goto(pathToFileURL(resolve(file)).href+'#verify')
   await page.waitForFunction(()=>!!window.survey,null,{timeout:60000})
   check('initial walking mode',!(await state()).flight)
+  const transforms=await page.evaluate(()=>{
+    let total=0,frozen=0
+    survey.scene.traverse(object=>{total++;if(!object.matrixAutoUpdate)frozen++})
+    return {total,frozen}
+  })
+  check('fixed campus transforms are cached',transforms.frozen>transforms.total*.9)
   const refreshed=await page.evaluate(()=>{
     const water=survey.scene.children.find(o=>o.userData.placeId==='lake'&&o.isReflector)
     if(!water||!survey.renderer.extensions.has('EXT_color_buffer_float'))return 'unavailable'

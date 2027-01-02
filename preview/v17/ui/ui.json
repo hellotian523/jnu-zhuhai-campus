@@ -1,0 +1,115 @@
+{
+  "sha256": "8755565069b226ad8dffd9f3d8bef7dcfed72277e5494e189a9d2058f41b92c6",
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "requests": [],
+  "checks": [
+    "initial walking mode",
+    "fixed campus transforms are cached",
+    "abrupt turns refresh the lake projection before the next timed update",
+    "zoom and night changes immediately refresh the lake",
+    "a stationary camera reuses the lake reflection",
+    "long first route yields to the event loop",
+    "movement cancels planning before the first render",
+    "all 43 destination labels match the arrived building",
+    "slash opens and focuses search",
+    "empty Enter does not relocate the walker",
+    "keyboard reaches places after the two walks",
+    "search selects the matching building",
+    "building detail exposes secure source links",
+    "Escape closes the detail panel",
+    "Escape restores focus to the roaming canvas",
+    "WASD resumes after dismissing detail",
+    "close-panel button returns focus to the canvas",
+    "map expansion state is announced",
+    "Escape collapses the map",
+    "map collapse returns focus to its toggle",
+    "slash switches from the map to search",
+    "click mapped dorm1",
+    "click mapped dorm2",
+    "click mapped clock",
+    "help opens with focus on its close control",
+    "help close restores focus to the guide button",
+    "day/night state toggles",
+    "label visibility state is announced",
+    "flight mode is keyboard reachable",
+    "flight lift input changes camera altitude",
+    "flight exit returns to walking",
+    "navigation starts with target state",
+    "route can be inspected on the expanded map",
+    "map close preserves active route",
+    "stop button clears route state",
+    "tour begins on the west drive",
+    "manual movement cancels the tour",
+    "tour pauses at seven stops and ends on the track",
+    "library visits four reading stops and returns outside",
+    "matching walk has no empty message",
+    "lake route starts",
+    "lake route climbs the bridge and returns to the north shore",
+    "portrait map clears identity and search",
+    "portrait movement controls remain in viewport",
+    "mobile joystick moves the walking actor",
+    "touch tour fits the portrait viewport",
+    "touch tour can be stopped",
+    "touch library tour starts from the entrance",
+    "restarting the indoor tour resets its route",
+    "touch library tour can be cancelled",
+    "tap mapped dorm3",
+    "tap mapped dorm4",
+    "tap mapped dorm9",
+    "tap mapped clock",
+    "landscape map sits beside the header",
+    "landscape controls remain in viewport",
+    "no browser errors",
+    "offline build makes no external requests"
+  ],
+  "routePlanning": {
+    "ms": 232,
+    "ticks": 21,
+    "maximumTickMs": 22,
+    "found": true
+  },
+  "libraryTour": [
+    {
+      "title": "1/5 · 借阅台",
+      "p": [
+        96.32209843490398,
+        122.70164364464182
+      ],
+      "target": "library"
+    },
+    {
+      "title": "2/5 · 电子阅览室",
+      "p": [
+        114.06704048547431,
+        117.77041341052161
+      ],
+      "target": "library"
+    },
+    {
+      "title": "3/5 · 书架区",
+      "p": [
+        113.23377655768707,
+        75.64173349734787
+      ],
+      "target": "library"
+    },
+    {
+      "title": "4/5 · 阅览区",
+      "p": [
+        141.33426299139572,
+        90.51865059024573
+      ],
+      "target": "library"
+    },
+    {
+      "title": "5/5 · 返回馆前",
+      "p": [
+        81.78297284667082,
+        165.28818878661812
+      ],
+      "target": null
+    }
+  ],
+  "complete": true
+}
