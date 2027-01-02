@@ -1,5 +1,13 @@
 # 珠海校区漫游交接
 
+## 2027-01-02 · v14 已提升至 index.html
+
+接管时 GitHub main 和本地为 `7a9e90de07698261fba475c43dbd969162661a3b`，v13 五份报告与首页一致，旧验证进程已停止。继承未提交的 evidence/catalog.json、src/campus.js、main.js、navigation.js、ui.js、world.js 与 tests/ui.js。保留原候选。v14i 仅有未通过的 UI 报告，展开地图触发 `ReferenceError: dist is not defined`。
+
+已修正公寓停靠、钟楼位置、地图遮挡和点选，分段寻路及接管，栈道、边界与篮球平台切角，停车支路三株估计树位。[验收记录](preview/v14/README.md)对应 v14m，SHA-256 `cceb26150f06af502980c186671f2dafc3d880a6e24bfd1e0825e48a38ef49dc`。93 条逐步检查及 1806 个地点组合通过。新版本的 promote 支持候选后缀字母并核对 planning.json 和可选的 cpu4x 报告。
+
+下一轮先处理四倍 CPU 限速下日月桥 499.9 ms 长帧，复核缓慢转头、静止、急转和变焦时倒影刷新。真实手机、实测高程、楼宇未知面等仍待证据。14 条道路冲突已分类，勿直接贯通。
+
 ## 2027-01-02 · v13 已提升至 index.html
 
 v12 已核对远端 6d38fb0e6ec3459e7c0911766271f532b801a435。v13 SHA-256 7924de6f10e5b5fb5548d4c91802b19fe69abdf84db096eb273021206c798904，[五份同哈希报告](preview/v13/README.md)。完成生活区逐栋校核、宿舍短接道、体育馆上平台和碰撞、路中遮挡、停车标记、环湖漫步、搜索与倒影投影修正。npm run check 通过 91 路、330560 步。初版湖面斜切的证据留在 .work/v13-first。

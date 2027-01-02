@@ -90,8 +90,9 @@ try{
     await search(id)
     const start=Date.now()
     await page.locator('#navigate').click()
+    await page.waitForFunction(()=>!survey.state().pending,null,{timeout:15000})
     const first=await state()
-    assert.equal(first.target,id,'route failed '+id)
+    assert(first.target===id&&first.path>0,'route failed '+id)
     const delay=Date.now()-start
     await page.evaluate(()=>survey.advance(1))
     const frame=await page.evaluate(id=>{

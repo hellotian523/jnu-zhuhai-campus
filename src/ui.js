@@ -1,3 +1,5 @@
+import {dist} from './geo.js'
+
 const $ = id => document.getElementById(id)
 const paths = {
   search:'M20.5 20.5l-5.3-5.3M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
@@ -36,7 +38,7 @@ const meters = n => Math.round(n)+' 米'
 function campusMap(map, places, select) {
   const canvas = $('map'), ctx = canvas.getContext('2d')
   const [x0,z0,x1,z1] = map.bounds
-  let hits = []
+  let hits = [], markers = []
   function draw(state, big) {
     const {x,z,yaw,route,target} = state
     const w=canvas.clientWidth, h=canvas.clientHeight
@@ -79,9 +81,11 @@ function campusMap(map, places, select) {
     ctx.textAlign='left'; ctx.font='bold 10px sans-serif'
     ctx.fillText(size+' m',11,h-15)
     ctx.fillRect(11,h-11,size*s,2)
-    hits = []
+    hits = []; markers = []
     if (big) {
-      const used = [{left:X(x)-8,top:Z(z)-10,right:X(x)+8,bottom:Z(z)+10}]
+      const compact=s<.5
+      const arrow=compact?6:10
+      const used = [{left:X(x)-arrow,top:Z(z)-arrow,right:X(x)+arrow,bottom:Z(z)+arrow}]
       ctx.font='bold 11px sans-serif';ctx.textAlign='center'
       for (const [a,b] of map.parking) {
         const px=X(a),py=Z(b),rect={left:px-7,top:py-7,right:px+7,bottom:py+7}
@@ -91,13 +95,34 @@ function campusMap(map, places, select) {
         ctx.fillStyle='#fff';ctx.fillText('P',px,py+4)
       }
       ctx.font='600 12px sans-serif';ctx.textAlign='center'
-      for (const p of [...places.values()].sort((a,b)=>(b.id===target)-(a.id===target))) {
-        const px = X(p.x), py = Z(p.z), half = ctx.measureText(p.name).width/2+5
-        const rect = {left:px-half,right:px+half,top:py-10,bottom:py+10,id:p.id}
-        if (rect.left<1 || rect.right>w-1 || rect.top<1 || rect.bottom>h-1 || used.some(box=>overlaps(rect,box))) continue
-        used.push(rect); hits.push(rect)
-        ctx.strokeStyle='#fffef0';ctx.lineWidth=4;ctx.strokeText(p.name,px,py+4)
-        ctx.fillStyle=p.id===target?'#b4461c':'#204440';ctx.fillText(p.name,px,py+4)
+      const here=[x,z]
+      markers=[...places.values()].map(p=>({id:p.id,x:X(p.x),y:Z(p.z),distance:dist(p.stop,here)}))
+        .sort((a,b)=>(b.id===target)-(a.id===target)||(b.id===state.nearby)-(a.id===state.nearby)||a.distance-b.distance)
+      if(compact){
+        ctx.fillStyle='#204440'
+        ctx.fillText('1–9 学生公寓',w-50,h-13)
+      }
+      for (const {id,x:px,y:py} of markers) {
+        const p=places.get(id)
+        const name=p.kind==='宿舍'?id.slice(4)+(compact?'':'栋'):p.name
+        const half=ctx.measureText(name).width/2+2
+        const shifts=[[0,0]]
+        if(id===target||id===state.nearby||!compact||['admin','library','teaching','canteen','basketball','track','lake'].includes(id))
+          shifts.push([0,-18],[0,18],[half+12,0],[-half-12,0],[0,-36],[0,36])
+        const label=shifts.map(([dx,dy])=>({left:px+dx-half,right:px+dx+half,top:py+dy-7,bottom:py+dy+7,id,dx,dy}))
+          .find(r=>r.left>0 && r.right<w && r.top>0 && r.bottom<h &&
+            !used.some(b=>r.left<b.right && r.right>b.left && r.top<b.bottom && r.bottom>b.top) &&
+            !markers.some(m=>m.id!==id && m.x>r.left-2 && m.x<r.right+2 && m.y>r.top-2 && m.y<r.bottom+2))
+        if(!label || label.dx || label.dy){
+          ctx.fillStyle=id===target?'#b4461c':'#204440'
+          ctx.beginPath();ctx.arc(px,py,2,0,2*Math.PI);ctx.fill()
+          if(!label)continue
+          ctx.strokeStyle='#204440';ctx.lineWidth=1
+          ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+label.dx,py+label.dy);ctx.stroke()
+        }
+        used.push(label);hits.push(label)
+        ctx.strokeStyle='#fffef0';ctx.lineWidth=4;ctx.strokeText(name,px+label.dx,py+label.dy+4)
+        ctx.fillStyle=id===target?'#b4461c':'#204440';ctx.fillText(name,px+label.dx,py+label.dy+4)
       }
     } else {
       const names=new Set()
@@ -117,13 +142,22 @@ function campusMap(map, places, select) {
       }
     }
     ctx.translate(X(x),Z(z));ctx.rotate(yaw)
+    if(big && s<.5)ctx.scale(.65,.65)
     ctx.fillStyle='#df5c25';ctx.strokeStyle='white';ctx.lineWidth=2
     ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(8,9);ctx.lineTo(0,5);ctx.lineTo(-8,9);ctx.closePath()
     ctx.fill();ctx.stroke()
   }
   canvas.onclick = event => {
+    if($('map-toggle').getAttribute('aria-expanded')!=='true')return
     const {offsetX:x,offsetY:y} = event
-    const place = hits.find(r => x>=r.left && x<=r.right && y>=r.top && y<=r.bottom)
+    let place = hits.find(r => x>=r.left && x<=r.right && y>=r.top && y<=r.bottom)
+    if(!place){
+      let nearest=12
+      for(const marker of markers){
+        const d=Math.hypot(marker.x-x,marker.y-y)
+        if(d<nearest){nearest=d;place=marker}
+      }
+    }
     if (place) {event.stopPropagation(); select(place.id)}
   }
   return draw
@@ -469,6 +503,7 @@ export function createUI({canvas,places,sources,map,action}) {
     if (e.code==='Home') run('home')
     else if (e.code==='Slash') {
       if (hud.hidden) $('clean').click()
+      if (big) expand(false)
       if (e.shiftKey) $('guide').click()
       else search.focus()
     } else if (keys[e.code]) {
@@ -480,7 +515,7 @@ export function createUI({canvas,places,sources,map,action}) {
   const controls=bindInput(canvas,action,shortcut,()=>{
     if (!panel.hidden || !$('help').hidden || big) close(canvas)
     $('hint').hidden=true
-    if (view.target) action('stop')
+    action('stop')
   })
   function update(state) {
     const {flight,night,target,distance,nearby,labels=[]} = state
@@ -503,8 +538,8 @@ export function createUI({canvas,places,sources,map,action}) {
         $('goal').textContent=(state.stage?state.stage+' · ':'')+(all.get(target)?.name || '步行导航')
       }
     }
-    if (target && (before.target!==target || Math.round(before.distance)!==Math.round(distance)))
-      $('distance').textContent='还需步行 '+meters(distance)
+    if (target && (before.target!==target || before.pending!==state.pending || Math.round(before.distance)!==Math.round(distance)))
+      $('distance').textContent=state.pending?'正在计算距离…':'还需步行 '+meters(distance)
     if (hud.hidden) return
     const now = performance.now()
     if (now-lastMap>75 && panel.hidden) {drawMap(state,big); lastMap=now}

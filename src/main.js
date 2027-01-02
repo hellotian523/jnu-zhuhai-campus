@@ -58,12 +58,13 @@ function routeRibbon(world,scene){
     for(const b of path){
       const count=Math.ceil(dist(a,b)/.35)||1,angle=heading(a,b)
       for(let i=0;i<=count;i++){
-        const p=interp(a,b,i/count),k=positions.length/3
-        for(const s of [-.18,.18])positions.push(p[0]+Math.cos(angle)*s,world.height(...p)+.112,p[1]+Math.sin(angle)*s)
+        const p=interp(a,b,i/count),k=positions.length/3,y=world.height(...p)+.112
+        for(const s of [-.18,.18])positions.push(p[0]+Math.cos(angle)*s,y,p[1]+Math.sin(angle)*s)
         if(i)index.push(k-2,k-1,k,k,k-1,k+1)
       }
       ends.push(index.length);a=b
     }
+    if(geo.index)geo.dispose()
     geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
     geo.setIndex(index);geo.computeBoundingSphere();geo.setDrawRange(0,index.length)
     line.visible=!!path.length
@@ -87,7 +88,7 @@ async function run(){
   const models={}
     for(const [name,bytes] of Object.entries({gate,dining,admin,libraryBay}))models[name]=await readModel(gunzipSync(bytes),name)
   await progress(.23,'沿求知路搭建校园建筑…')
-  const {world,plan,scene,route}=buildWorld(models)
+  const {world,plan,scene,route,routeAsync}=buildWorld(models)
   const applyLight=daylight(scene,renderer)
   const composite=optics(renderer,scene,camera,matchMedia('(pointer:coarse)').matches)
   const warmup=composite.prepare()
@@ -103,17 +104,29 @@ async function run(){
   const pickable=scene.children.filter(g=>g.userData.placeId!==undefined)
   const actor={p:[0,0],y:eye,yaw:0,pitch:0,flight:false,night:false}
   let path=[],target=null,remaining=0,lookUntil=0,stuck=0,walked=0
-  let tourIndex=-1,pause=0,loop=false
+  let tourIndex=-1,pause=0,loop=false,routeVersion=0,pending=false
   const ui=createUI({canvas,places,sources,map,action})
   function stop(){
-    tourIndex=-1;pause=0;loop=false
+    routeVersion++;pending=false;tourIndex=-1;pause=0;loop=false
     target=null;path=[];remaining=0;ribbon.advance(0);stuck=0
   }
-  function navigate(id,next=route(actor.p,byId[id].stop)){
+  function acceptRoute(id,next,token){
+    if(token!==routeVersion)return
+    pending=false
     if(!next?.length){stop();ui.toast('此处无法连通，请回到道路或从西门出发。');return}
     target=id;path=next;lookUntil=0;stuck=0
     remaining=path.reduce((d,b,i)=>d+dist(i?path[i-1]:actor.p,b),0)
     ribbon.set(actor.p,path)
+  }
+  function navigate(id,next){
+    const token=++routeVersion
+    target=id;path=[];remaining=0;lookUntil=0;stuck=0
+    if(next){acceptRoute(id,next,token);return}
+    const start=actor.p.slice()
+    pending=true
+    routeAsync(start,byId[id].stop,()=>token!==routeVersion)
+      .then(result=>acceptRoute(id,result,token))
+      .catch(error=>{if(token===routeVersion){stop();console.error(error);ui.toast('路线计算失败，请重试。')}})
   }
   function face(point,y){
     actor.yaw=heading(actor.p,point)
@@ -284,7 +297,7 @@ async function run(){
     let nearby=null,nearest=actor.flight?120:65
     for(const p of places){
       const d=Math.hypot(x-p.x,z-p.z)
-      const gateDist=Math.min(d,dist(actor.p,p.entry)+4)
+      const gateDist=Math.min(d,dist(actor.p,p.entry))
       if(gateDist<nearest){nearest=gateDist;nearby=p.id}
       if(!actor.flight&&(d>164||d<3.8))continue
       const door=!actor.flight&&p.group!=='site'&&p.id!=='gate'&&gateDist<35
@@ -295,8 +308,8 @@ async function run(){
       if(!visibleFrom(actor.p,actor.y,anchor,y,p.id))continue
       labels.push({id:p.id,distance:d,x:(V.x+1)*innerWidth*.5,y:(1-V.y)*innerHeight*.5})
     }
-    ui.update({x,z,yaw:actor.yaw,flight:actor.flight,night:actor.night,route:path,target,distance:remaining,labels,nearby,
-      stage:loop?'环湖':tourIndex<0?'':(tourIndex+1)+'/'+tour.length})
+    ui.update({x,z,yaw:actor.yaw,flight:actor.flight,night:actor.night,route:path,target,pending,distance:remaining,labels,nearby,
+      stage:pending?'规划路线':loop?'环湖':tourIndex<0?'':(tourIndex+1)+'/'+tour.length})
     composite(actor.night)
   }
   home()
@@ -314,7 +327,7 @@ async function run(){
   }
   if(verify)window.survey={
     action,ready,stages,places,world,plan,route,actor,scene,camera,renderer,xy,
-    state:()=>({...actor,p:[...actor.p],walked,target,remaining,stuck,path:path.length,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}),
+    state:()=>({...actor,p:[...actor.p],walked,target,remaining,stuck,path:path.length,pending,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}),
     cameraAt(p,y,look,h=2){stop();locate(p,true,y);face(look,h);camera.zoom=1;camera.updateProjectionMatrix();draw(performance.now(),true)},
     manual(v=true){manual=v},
     render(){draw(performance.now(),true)},

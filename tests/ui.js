@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright-core'
+import {bounds,byId} from '../src/campus.js'
 
 const [file='index.html',out='.work/ui']=process.argv.slice(2)
 mkdirSync(out,{recursive:true})
@@ -19,6 +20,21 @@ monitor(page)
 const state=()=>page.evaluate(()=>survey.state())
 function check(name,condition){assert(condition,name);report.checks.push(name)}
 function save(){writeFileSync(resolve(out,'ui.json'),JSON.stringify(report,null,2)+'\n')}
+async function pickOnMap(tab,id,touch=false){
+  await tab.locator('#map-toggle')[touch?'tap':'click']()
+  await tab.waitForFunction(()=>{
+    const c=document.querySelector('#map')
+    return c.width===Math.round(c.clientWidth*Math.min(devicePixelRatio,2))&&c.clientHeight>220
+  })
+  const {x,y,width:w,height:h}=await tab.locator('#map').boundingBox()
+  const [x0,z0,x1,z1]=bounds,p=byId[id],s=Math.min((w-28)/(x1-x0),(h-38)/(z1-z0))
+  const px=x+w/2+(p.x-(x0+x1)/2)*s,py=y+h/2+(p.z-(z0+z1)/2)*s
+  if(touch)await tab.touchscreen.tap(px,py)
+  else await tab.mouse.click(px,py)
+  await tab.locator('#detail h2').waitFor({timeout:3000})
+  check((touch?'tap':'click')+' mapped '+id,await tab.locator('#detail h2').textContent()===p.name)
+  await tab.locator('#close-panel').click()
+}
 
 try{
   await page.goto(pathToFileURL(resolve(file)).href+'#verify')
@@ -47,6 +63,47 @@ try{
     }
   })
   if(refreshed!=='unavailable')check('abrupt turns refresh the lake projection before the next timed update',refreshed)
+  const planning=await page.evaluate(async()=>{
+    survey.manual()
+    survey.action('goto','track')
+    let last=performance.now(),maximum=0,ticks=0
+    const sample=()=>{const now=performance.now();maximum=Math.max(maximum,now-last);last=now}
+    const timer=setInterval(()=>{sample();ticks++},8)
+    const start=performance.now()
+    survey.action('navigate','hotel')
+    while(survey.state().pending&&performance.now()-start<15000)await new Promise(resolve=>setTimeout(resolve,0))
+    clearInterval(timer)
+    sample()
+    const result={ms:Math.round(last-start),ticks,maximumTickMs:Math.round(maximum),
+      found:survey.state().target==='hotel'&&survey.state().path>0}
+    survey.action('home');survey.render();survey.manual(false)
+    return result
+  })
+  report.routePlanning=planning
+  check('long first route yields to the event loop',planning.found&&planning.ticks>0&&planning.maximumTickMs<300)
+  const cancelled=await page.evaluate(async()=>{
+    survey.manual()
+    survey.action('navigate','dorm9')
+    const pending=survey.state().pending
+    document.querySelector('#view').dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',bubbles:true}))
+    document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))
+    await new Promise(requestAnimationFrame)
+    const s=survey.state()
+    survey.manual(false)
+    return pending&&!s.target&&!s.pending&&!s.path
+  })
+  check('movement cancels planning before the first render',cancelled)
+  const wayfinding=await page.evaluate(()=>{
+    survey.manual()
+    const results=[]
+    for(const p of survey.places){
+      survey.action('goto',p.id);survey.render()
+      results.push([p.id,document.querySelector('#where').textContent,p.name])
+    }
+    survey.action('home');survey.render();survey.manual(false)
+    return results
+  })
+  check('all 43 destination labels match the arrived building',wayfinding.every(([,a,b])=>a===b))
 
   await page.keyboard.press('/')
   check('slash opens and focuses search',await page.locator('#search').evaluate(el=>document.activeElement===el)&&await page.locator('#panel').isVisible())
@@ -64,7 +121,9 @@ try{
   check('Escape closes the detail panel',await page.locator('#panel').isHidden())
   check('Escape restores focus to the roaming canvas',await page.evaluate(()=>document.activeElement===document.querySelector('#view')))
   const walkedBeforeResume=(await state()).walked
-  await page.keyboard.down('w');await page.waitForTimeout(140);await page.keyboard.up('w')
+  await page.keyboard.down('w')
+  await page.waitForFunction(value=>survey.state().walked>value,walkedBeforeResume,{timeout:1500})
+  await page.keyboard.up('w')
   check('WASD resumes after dismissing detail', (await state()).walked>walkedBeforeResume)
   await page.locator('#search').click()
   await page.locator('#close-panel').click()
@@ -75,6 +134,11 @@ try{
   await page.keyboard.press('Escape')
   check('Escape collapses the map',await page.locator('#map-toggle').getAttribute('aria-expanded')==='false')
   check('map collapse returns focus to its toggle',await page.evaluate(()=>document.activeElement===document.querySelector('#map-toggle')))
+  await page.keyboard.press('m')
+  await page.keyboard.press('/')
+  check('slash switches from the map to search',await page.locator('#search').evaluate(el=>el===document.activeElement))
+  await page.keyboard.press('Escape')
+  for(const id of ['dorm1','dorm2','clock'])await pickOnMap(page,id)
   await page.locator('#guide').click()
   check('help opens with focus on its close control',await page.evaluate(()=>!document.querySelector('#help').hidden&&document.activeElement===document.querySelector('#guide-close')))
   await page.keyboard.press('Escape')
@@ -87,8 +151,10 @@ try{
   await page.keyboard.press('l')
   await page.keyboard.press('f')
   check('flight mode is keyboard reachable',!!(await state()).flight)
-  const y= (await state()).y
-  await page.keyboard.down('e');await page.waitForTimeout(180);await page.keyboard.up('e')
+  const y=(await state()).y
+  await page.keyboard.down('e')
+  await page.waitForFunction(value=>survey.state().y>value,y,{timeout:1500})
+  await page.keyboard.up('e')
   check('flight lift input changes camera altitude',(await state()).y>y)
   await page.keyboard.press('f')
   check('flight exit returns to walking',!(await state()).flight)
@@ -96,6 +162,7 @@ try{
   await page.locator('#search').fill('图书馆')
   await page.locator('#results button[data-id="library"]').click()
   await page.locator('#navigate').click()
+  await page.locator('#route').waitFor({state:'visible'})
   check('navigation starts with target state',!!(await state()).target&&await page.locator('#route').isVisible())
   await page.locator('#follow').click()
   check('route can be inspected on the expanded map',await page.locator('#map-toggle').getAttribute('aria-expanded')==='true'&&!!(await state()).target)
@@ -108,25 +175,29 @@ try{
   await page.keyboard.press('/')
   await page.locator('#tour').click()
   await page.locator('#route').waitFor({state:'visible'})
+  await page.waitForFunction(()=>document.querySelector('#goal').textContent==='1/8 · 行政楼')
   check('tour begins on the west drive',(await state()).target==='admin'&&await page.locator('#goal').textContent()==='1/8 · 行政楼')
   await page.keyboard.press('w')
   check('manual movement cancels the tour',!(await state()).target)
   await page.keyboard.press('/')
   await page.locator('#tour').click()
-  const tour=await page.evaluate(()=>{
-    survey.manual(true)
-    const stops=[]
-    for(let i=0;i<500&&survey.state().target;i++){
-      const {target,path}=survey.state()
-      if(!path&&stops.at(-1)!==target)stops.push(target)
-      survey.advance(60)
+  await page.evaluate(()=>survey.manual())
+  const visits=['admin','library','lake','teaching','dorm1','canteen','basketball','track']
+  for(let i=0;i<visits.length;i++){
+    const id=visits[i]
+    await page.waitForFunction(id=>{const s=survey.state();return s.target===id&&!s.pending&&s.path},id,{timeout:15000})
+    const arrived=await page.evaluate(()=>{
+      survey.advance(Math.ceil(survey.state().remaining*60/6.2)+1)
+      return survey.state()
+    })
+    assert(!arrived.path&&Math.hypot(...arrived.p.map((x,j)=>x-byId[id].stop[j]))<.01,id)
+    if(i<visits.length-1){
+      assert.equal(arrived.target,id)
+      await page.evaluate(()=>survey.advance(181))
     }
-    const end=survey.state()
-    survey.manual(false)
-    return {stops,end}
-  })
-  check('tour pauses at seven stops and ends on the track',tour.stops.join(',')==='admin,library,lake,teaching,dorm1,canteen,basketball'&&
-    !tour.end.target&&await page.evaluate(()=>Math.hypot(...survey.state().p.map((x,i)=>x-survey.places.find(p=>p.id==='track').stop[i]))<.01))
+  }
+  check('tour pauses at seven stops and ends on the track',!(await state()).target)
+  await page.evaluate(()=>survey.manual(false))
 
   await page.keyboard.press('/')
   await page.locator('#search').fill('环湖')
@@ -177,6 +248,7 @@ try{
   check('touch tour fits the portrait viewport',await mobile.locator('#route').evaluate(el=>el.getBoundingClientRect().right<=innerWidth&&el.scrollWidth<=el.clientWidth))
   await mobile.locator('#stop').tap()
   check('touch tour can be stopped',!(await mobileState()).target)
+  for(const id of ['dorm3','dorm4','dorm9','clock'])await pickOnMap(mobile,id,true)
 
   await mobile.setViewportSize({width:844,height:390})
   await mobile.waitForTimeout(100)

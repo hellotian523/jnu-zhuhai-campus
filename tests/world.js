@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {buildWorld} from '../src/world.js'
-import {visibleFrom} from '../src/navigation.js'
-import {byId,places,water,bridge,features,roads,lakeLoop,map} from '../src/campus.js'
+import {visibleFrom,radius} from '../src/navigation.js'
+import {byId,places,water,bridge,features,roads,lakeLoop,map,bounds} from '../src/campus.js'
 import {sources} from '../src/sources.js'
 import {terrainGrade,westRampPosition} from '../src/terrain.js'
 import {dist,interp,xy,uv,pointIn,along,touches,segmentSq} from '../src/geo.js'
@@ -66,6 +66,7 @@ for(const wall of world.solids.slice(0,fence.userData.segments))
   assert(world.blocked(...interp(wall[0],wall[2],.5)),'围栏缺碰撞')
 for(const t of plan.plants){
   assert.equal(t.y,terrainGrade(t.x,t.z))
+  assert(!world.nearRoad(t.x,t.z,-.12),'树干在路面内 '+[t.x,t.z])
   assert(!world.isWater(t.x,t.z)&&!touches(byId.track.poly,t.x,t.z,4*t.size),'树冠侵入场地或树干落水')
 }
 const align=JSON.parse(readFileSync('evidence/alignment.json'))
@@ -108,6 +109,7 @@ for(const id of ['admin','labA','labB','labC','teaching','gym','canteen','center
 }
 for(const id of ['dorm1','dorm2','dorm3','dorm4','dorm5','dorm6','dorm7','dorm8','dorm9']){
   const p=byId[id]
+  assert(places.every(q=>q===p||dist(p.stop,p.entry)<dist(p.stop,q.entry)),'公寓落点更靠近其他入口 '+id)
   assert(!world.clear(p.entry,[p.x,p.z]),'公寓外墙 '+id)
   const link=roads.find(r=>r.kind==='path'&&r.points.at(-1)===p.entry)
   assert(link&&world.clear(...link.points),'公寓门前接道 '+id)
@@ -143,6 +145,25 @@ for(const r of roads){
 assert.deepEqual(interrupted.sort(),['w154533953','w198205006','w542358846','w598166066','w908127845',
   'w954223730','w954223731','w954223738','w954223744','w1352688017','w1558546522',
   '-287,296','-286,296','-183,-216'].sort())
+// Keep the original mapped axes above. Check walkable setbacks at solid edges separately.
+function checkBothWays(id,line){
+  for(let i=1;i<line.length;i++)for(const [a,b] of [[line[i-1],line[i]],[line[i],line[i-1]]]){
+    assert(dist(world.move(a,b[0]-a[0],b[1]-a[1],false),b)<.001,id+' 路段受阻')
+  }
+}
+const axis=id=>roads.find(r=>r.id===id).points
+for(const [id,at] of [['w542358846',-1],['w954223730',-1],['w954223731',0],['w954223738',-1],['w598166066',-2]]){
+  const line=axis(id).slice()
+  const i=at<0?line.length+at:at,a=line[i],b=line[i?i-1:1]
+  assert(world.blocked(...a),id+' 应保留实体碰撞')
+  line[i]=interp(a,b,.8/dist(a,b))
+  assert(world.nearRoad(...line[i],-radius))
+  checkBothWays(id,line)
+}
+checkBothWays('w954223744',axis('w954223744').slice(1))
+const outer=axis('w154533953'),cut=bounds[0]+radius
+const first=outer.findIndex(([x])=>x>=cut),a=outer[first-1],b=outer[first]
+checkBothWays('w154533953',[interp(a,b,(cut-a[0])/(b[0]-a[0])),...outer.slice(first)])
 assert.deepEqual(lakeLoop[0],lakeLoop.at(-1))
 assert(lakeLoop.some(p=>p===bridge[1]))
 for(const [u,v,w,a] of crossings){
@@ -218,6 +239,25 @@ for(const id of visits){
 }
 for(const p of places)if(p.id!=='gate')walk(byId.gate.entry,p.entry,'西门到'+p.id)
 for(const p of places)if(p.entry!==p.stop)walk(byId.gate.entry,p.stop,'西门到门前 '+p.id)
+for(const [from,to] of [['pavilion','dorm5'],['gallery','nursery']]){
+  walk(byId[from].stop,byId[to].stop,from+' → '+to)
+}
+if(process.argv.includes('--all-pairs')){
+  let pairs=0
+  for(const from of places)for(const to of places){
+    if(from===to)continue
+    let p=from.stop
+    const path=route(p,to.stop),name=from.id+' → '+to.id
+    assert(path?.length,name)
+    for(const q of path){
+      p=world.move(p,q[0]-p[0],q[1]-p[1],false)
+      assert(dist(p,q)<.0001,name+' 实走受阻 '+p)
+    }
+    assert(dist(p,to.stop)<.0001,name)
+    pairs++
+  }
+  console.log({pairs})
+}
 for(const q of [[130.8,90],[142,79],[146,74.6],[128.2,35]])walk(byId.library.entry,xy(...q),'图书馆 '+q)
 assert.equal(byId.biomed.confidence,'合理推断')
 for(let i=0;i<4;i++){

@@ -4,9 +4,10 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {places} from '../src/campus.js'
 
-const version=process.argv[2]
-assert(/^v[0-9]+$/.test(version),'expected v followed by a number')
-const src='.work/'+version,dir='preview/'+version,file='candidate-'+version+'.html'
+const candidate=process.argv[2]
+assert(/^v[0-9]+[a-z]?$/.test(candidate),'expected v followed by a number and optional candidate letter')
+const version=candidate.replace(/[a-z]$/,'')
+const src='.work/'+version,dir='preview/'+version,file='candidate-'+candidate+'.html'
 assert(!existsSync(dir),'existing preview will not be replaced')
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const report=JSON.parse(readFileSync(src+'/walk/route.json','utf8'))
@@ -20,12 +21,17 @@ assert(report.route.every(row=>row.collisions===0))
 const walkPhotos=['01-gate','gate-evidence','campus-map','night','phone','phone-search','phone-landscape',
   ...expectedRoute.flatMap((id,i)=>['approach-'+id,'0'+(i+2)+'-'+id])]
 assert.deepEqual(readdirSync(src+'/walk').filter(f=>f.endsWith('.jpg')).sort(),walkPhotos.map(s=>s+'.jpg').sort())
-for(const name of ['ui','performance']){
-  const check=JSON.parse(readFileSync(src+'/'+name+'/'+name+'.json','utf8'))
+const reports=['ui','performance']
+const planning=JSON.parse(readFileSync(src+'/performance/planning.json','utf8'))
+assert.equal(planning.sha256,sha)
+assert(planning.complete&&!planning.errors.length&&!planning.requests.length&&planning.legs.length===3&&planning.legs.every(l=>l.found))
+if(existsSync(src+'/cpu4x'))reports.push('cpu4x')
+for(const name of reports){
+  const check=JSON.parse(readFileSync(src+'/'+name+'/'+(name==='ui'?'ui':'performance')+'.json','utf8'))
   assert.equal(check.sha256,sha)
   assert(check.complete&&!check.errors.length&&!check.requests.length)
-  if(name==='ui')assert(check.checks.length>=29)
-  else assert(check.cases.length>=2)
+  if(name==='ui')assert(check.routePlanning.found&&check.routePlanning.ticks>0&&check.checks.length>=50)
+  else assert(check.cases.length>=2&&check.cases.every(c=>c.cpuRate===(name==='cpu4x'?4:1)))
 }
 for(const [folder,name] of [['interiors','interiors'],['views','report']]){
   const base=src+'/'+folder+'/'
@@ -40,7 +46,7 @@ execFileSync(process.execPath,['tools/build.js',file],{stdio:'inherit'})
 const getCurrent=()=>hash(readFileSync('index.html'))
 const old=hash(execFileSync('git',['show','HEAD:index.html'],{maxBuffer:8*1024*1024}))
 assert.equal(getCurrent(),old,'uncommitted change to index.html')
-for(const folder of ['walk','views','interiors','ui','performance']){
+for(const folder of ['walk','views','interiors',...reports]){
   mkdirSync(dir+'/'+folder,{recursive:true})
   for(const f of readdirSync(src+'/'+folder)){
     if(!/^[a-z0-9-]+\.(jpg|png|json)$/i.test(f))continue

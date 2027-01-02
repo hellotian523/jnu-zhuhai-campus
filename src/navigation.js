@@ -41,6 +41,13 @@ export function archLevel(x,z){
   return .1+1.52*Math.sin(Math.PI*t)**2
 }
 export const deck=rect(40,236,12.3,12.2,yaw)
+const [west,north,east,south]=box([...bridge,...deck,...pier])
+function overWaterWalk(x,z){
+  if(x<west-1.76||x>east+1.76||z<north-1.76||z>south+1.76)return
+  if(segmentSq(...bridge,x,z)<1.76**2)return archLevel(x,z)
+  if(pointIn(deck,x,z))return .14
+  for(let i=1;i<pier.length;i++)if(segmentSq(pier[i-1],pier[i],x,z)<1.29**2)return .14
+}
 export function createWorld(){
   const walls=index(),floors=index(),ways=index(),ponds=index()
   const solids=[],surfaces=[]
@@ -69,38 +76,36 @@ export function createWorld(){
     let y=terrainGrade(x,z)
     for(const s of floors.get(x,z)) if(pointIn(s.poly,x,z))
       y=Math.max(y,typeof s.level==='number'?s.level:s.level(x,z))
-    if(segmentSq(...bridge,x,z)<1.76**2)y=archLevel(x,z)
-    if(pointIn(deck,x,z))y=.14
-    for(let i=1;i<pier.length;i++)if(segmentSq(pier[i-1],pier[i],x,z)<1.29**2)return .14
-    return y
+    return overWaterWalk(x,z)??y
   }
   function isWater(x,z,r=radius) {
     for(const lake of ponds.get(x,z)){
       if(!touches(lake,x,z,r))continue
-      if(lake===water[0]){
-        if(pointIn(deck,x,z)||segmentSq(...bridge,x,z)<1.76**2)return false
-        for(let i=1;i<pier.length;i++)if(segmentSq(pier[i-1],pier[i],x,z)<1.29**2)return false
-      }
+      if(lake===water[0]&&overWaterWalk(x,z)!==undefined)return false
       return true
     }
     return false
   }
-  function inside(x,z) {
-    return x>=bounds[0]&&x<=bounds[2]&&z>=bounds[1]&&z<=bounds[3]&&
-      (areas.some(p=>touches(p,x,z,5))||nearRoad(x,z,1.4))
+  function inside(x,z,margin=0) {
+    return x>=bounds[0]+margin&&x<=bounds[2]-margin&&z>=bounds[1]+margin&&z<=bounds[3]-margin&&
+      (nearRoad(x,z,1.4-margin)||areas.some(p=>touches(p,x,z,5-margin)))
   }
   function blocked(x,z,r=radius){
     for(const poly of walls.get(x,z))if(touches(poly,x,z,r))return true
-    return isWater(x,z,r)||!inside(x,z)
+    return isWater(x,z,r)||!inside(x,z,Math.max(0,r-radius))
   }
   function clear(a,b,r=radius) {
-    const n=Math.ceil(dist(a,b)/.18)
+    const n=Math.ceil(dist(a,b)/.12)
     let h=height(...a)
     for(let i=1;i<=n;i++){
       const [x,z]=interp(a,b,i/n)
       if(blocked(x,z,r))return false
       const y=height(x,z)
       if(Math.abs(h-y)>.321)return false
+      // A shortcut can graze a raised corner between two otherwise level samples.
+      for(const s of floors.get(x,z)){
+        if(typeof s.level==='number'&&s.level-y>.321&&touches(s.poly,x,z,.06))return false
+      }
       h=y
     }
     return true
@@ -144,7 +149,7 @@ export function navigatorFor(world) {
   function grade(i) {
     if(!cellCost[i]){
       const [x,z]=coords(i)
-      cellCost[i]=world.blocked(x,z)?-1:world.nearRoad(x,z,-.5)?10:world.nearRoad(x,z,1.7)?14:24
+      cellCost[i]=world.blocked(x,z)?-1:world.nearRoad(x,z,-.5)?10:world.nearRoad(x,z,1.7)?19:32
     }
     return cellCost[i]
   }
@@ -157,7 +162,19 @@ export function navigatorFor(world) {
     }
     return index
   }
-  function route(start,end) {
+  // Cover half a sample on either side when cutting corners near banks and boundaries.
+  function clearSegment(a,b,r=radius+.06) {
+    const length=dist(a,b)
+    if(length<3)return world.clear(a,b,r)
+    let y=world.height(...a)
+    for(let i=1,n=Math.ceil(length/1.5);i<=n;i++){
+      const p=interp(a,b,i/n),next=world.height(...p)
+      if(world.blocked(...p,r)||Math.abs(next-y)>.321)return false
+      y=next
+    }
+    return world.clear(a,b,r)
+  }
+  function* search(start,end,cooperative=false) {
     if(world.blocked(...start)||world.blocked(...end))return null
     if(dist(start,end)<12&&world.clear(start,end))return [end]
     const rampStart=westRampPosition(...start),rampEnd=westRampPosition(...end)
@@ -172,7 +189,7 @@ export function navigatorFor(world) {
     function push(i,g,from) {
       const dx=tx-i%stride,dz=tz-Math.floor(i/stride)
       cost[i]=g;parent[i]=from
-      const f=g+(followWestRamp?1:11)*Math.sqrt(dx*dx+dz*dz)
+      const f=g+(followWestRamp?1:20)*Math.sqrt(dx*dx+dz*dz)
       let k=heap.length
       while(k>0){
         const j=(k-1)>>1
@@ -198,6 +215,7 @@ export function navigatorFor(world) {
     push(first,0,-1)
     while(heap.length){
       const {i,g}=pop()
+      if(cooperative)yield
       if(i===last){
         const path=[end]
         for(let k=last;k!==-1;k=parent[k])path.push(coords(k))
@@ -206,7 +224,9 @@ export function navigatorFor(world) {
         for(let a=0;a<path.length-1;){
           let b=Math.min(a+20,path.length-1)
           for(;b>a+1;b--){
-            if(!world.clear(path[a],path[b],radius+.03))continue
+            if(cooperative)yield
+            if(b-a>5&&![.2,.4,.6,.8].every(t=>world.nearRoad(...interp(path[a],path[b],t),.65)))continue
+            if(!clearSegment(path[a],path[b]))continue
             if(followWestRamp){
               const steps=Math.ceil(dist(path[a],path[b])/2)
               let previous=westRampPosition(...path[a]).progress,aligned=true
@@ -217,13 +237,15 @@ export function navigatorFor(world) {
               }
               if(!aligned)continue
             }
-            if(b-a<=5||[.2,.4,.6,.8].every(t=>world.nearRoad(...interp(path[a],path[b],t),.65)))break
+            break
           }
           simple.push(path[b]);a=b
         }
         return simple
       }
       if(g!==cost[i])continue
+      // Close expanded nodes so the weighted search cannot repeatedly reopen them.
+      cost[i]=-1
       const a=coords(i)
       for(let j=0;j<8;j++){
         const k=i+offsets[j],bit=1<<j
@@ -246,5 +268,22 @@ export function navigatorFor(world) {
     }
     return null
   }
-  return route
+  function route(start,end) {
+    return search(start,end).next().value
+  }
+  async function routeAsync(start,end,cancelled=()=>false) {
+    const task=search(start,end,true)
+    while(!cancelled()){
+      // Queue the timer before computing so its delay overlaps this slice.
+      const resume=new Promise(resolve=>setTimeout(resolve,0))
+      const deadline=performance.now()+7
+      do {
+        const result=task.next()
+        if(result.done)return result.value
+      }while(performance.now()<deadline)
+      await resume
+    }
+    return null
+  }
+  return {route,routeAsync}
 }

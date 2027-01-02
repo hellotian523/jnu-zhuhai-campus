@@ -23,5 +23,5 @@ export function buildWorld(models,scene=new T.Scene()){
   buildSports(ctx)
   gardens(ctx)
   const plan=plantPlan(world)
-  return {world,plan,scene,route:navigatorFor(world)}
+  return {world,plan,scene,...navigatorFor(world)}
 }

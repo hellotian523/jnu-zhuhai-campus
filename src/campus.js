@@ -60,8 +60,13 @@ export const byId=Object.fromEntries(places.map(p=>[p.id,p]))
 const stops={admin:[-161,211],basketball:[-91.2,129],teaching:[75.44,61.8],library:[130.8,130],labA:[13,117],
   labB:[-34,69],labC:[1,10],canteen:[-8,-132.4],center:[77.6,-174],gym:[-67,-175.9],biomed:[-93.9,278.8]}
 for(const p of places){
-  const offset=p.id==='dorm2'||p.id==='dorm4'?5.1:p.id==='dorm1'||p.id==='dorm3'?-5.1:-7.5
-  p.stop=stops[p.id]?xy(...stops[p.id]):p.kind==='宿舍'?p.entry.map((v,i)=>v+xy(offset,0)[i]):p.entry
+  p.stop=stops[p.id]?xy(...stops[p.id]):p.entry
+  if(p.kind==='宿舍'){
+    // Stay on the destination side of the lane between facing dorms.
+    const offset={dorm1:-3.25,dorm2:3.25,dorm3:-3.25,dorm4:3.25}[p.id]??-7.5
+    const delta=xy(offset,0)
+    p.stop=p.entry.map((v,i)=>v+delta[i])
+  }
 }
 const roadWidths={residential:10,service:6.7,primary:13,footway:2.6,steps:3}
 export const roads=features.filter(f=>roadWidths[f.tags.highway]&&f.points.length>=2).map(f=>({
